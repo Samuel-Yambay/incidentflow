@@ -3,7 +3,7 @@
 #   dev   -> + herramientas de prueba, Uvicorn con recarga (código montado como volumen)
 #   test  -> + pruebas; ejecuta pytest y ruff
 #   prod  -> usuario sin privilegios, sin herramientas de desarrollo
-FROM python:3.14-slim AS base
+FROM python:3.15-slim AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
