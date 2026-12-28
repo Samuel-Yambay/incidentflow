@@ -118,7 +118,7 @@ Estado: Abierto, En corrección, Corregido, Verificado, Cerrado.
 |---|---|
 | Descripción | En el intento 1 de la primera ejecución del pipeline, el trabajo 5 (entrega controlada) falló al publicar la imagen del backend en GHCR: las capas se subieron y el registro rechazó el paso final con `error from registry: denied`. El intento 2 del mismo trabajo, sobre el mismo commit y sin ningún cambio, terminó bien. |
 | Severidad | Media: detiene la entrega final, pero se recupera al reintentar. |
-| Ejecución | https://github.com/Samuel-Yambay/incidentflow/actions/runs/52290933416 (commit `22f372a`). Intento 1: trabajo 5 en `failure` (12:07:43 a 12:08:08 UTC). Intento 2: trabajo 5 en `success` (12:19:24 a 12:20:04 UTC). |
+| Ejecución | https://github.com/Samuel-Yambay/incidentflow/actions/runs/52290933416 (commit `22f372a`, el que se ejecutó; tras quitar la línea de atribución de su mensaje, el mismo contenido quedó en `main` como `d930d73`). Intento 1: trabajo 5 en `failure` (12:07:43 a 12:08:08 UTC). Intento 2: trabajo 5 en `success` (12:19:24 a 12:20:04 UTC). |
 | Pasos para reproducir | No se puede reproducir a voluntad: el mismo trabajo, con el mismo código, falló una vez y pasó la siguiente. |
 | Resultado esperado | Imágenes `incidentflow-backend` e `incidentflow-frontend` publicadas en GHCR con las etiquetas del commit y `latest`. |
 | Resultado obtenido | Intento 1: `be125f03e30b: Pushed`, `95e67d9a68c4: Pushed`, `error from registry: denied`, código de salida 1. Tras el intento 2, una consulta anónima a GHCR muestra las dos imágenes con las etiquetas `22f372a` y `latest`. |
