@@ -4,7 +4,7 @@
 #   test         -> ESLint y Vitest con cobertura
 #   build        -> compila la aplicación (archivos estáticos en dist/)
 #   prod         -> Nginx sirve dist/ y reenvía /api y /health al backend
-FROM node:24-alpine AS dependencias
+FROM node:26-alpine AS dependencias
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
