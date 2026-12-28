@@ -1,0 +1,128 @@
+/* Estilos de IncidentFlow. Colores con contraste AA y foco visible para teclado. */
+:root {
+  --primario: #1d4ed8;
+  --primario-oscuro: #1e3a8a;
+  --texto: #1f2937;
+  --suave: #4b5563;
+  --borde: #d1d5db;
+  --fondo: #f3f4f6;
+  --blanco: #ffffff;
+  --peligro: #b91c1c;
+  --exito: #166534;
+  --radio: 8px;
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  color: var(--texto);
+  background: var(--fondo);
+  line-height: 1.5;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1 { font-size: 1.6rem; margin: 0 0 0.5rem; }
+h2 { font-size: 1.15rem; margin: 0 0 0.75rem; }
+h3 { font-size: 1rem; margin: 1rem 0 0.5rem; }
+a { color: var(--primario); }
+:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+
+.saltar { position: absolute; left: -999px; }
+.saltar:focus { left: 1rem; top: 1rem; background: var(--blanco); padding: 0.5rem; z-index: 10; }
+.solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* Barra superior */
+.barra {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 1rem;
+  padding: 0.75rem 1.5rem; background: var(--primario-oscuro); color: var(--blanco);
+}
+.marca { font-weight: 700; font-size: 1.2rem; }
+.barra nav { display: flex; gap: 1rem; flex: 1; }
+.barra nav a { color: #dbeafe; text-decoration: none; padding: 0.25rem 0; }
+.barra nav a.active { color: var(--blanco); border-bottom: 2px solid var(--blanco); }
+.usuario { display: flex; align-items: center; gap: 0.75rem; }
+
+.contenido { max-width: 1150px; margin: 0 auto; padding: 1.5rem; }
+.estrecho { max-width: 640px; }
+.encabezado { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.subtitulo { color: var(--suave); margin-top: 0; }
+
+/* Botones */
+button, .boton {
+  display: inline-block; border: 1px solid var(--primario); background: var(--primario);
+  color: var(--blanco); padding: 0.5rem 1rem; border-radius: var(--radio);
+  font: inherit; cursor: pointer; text-decoration: none;
+}
+button:hover, .boton:hover { background: var(--primario-oscuro); }
+button:disabled { opacity: 0.6; cursor: not-allowed; }
+button.secundario { background: var(--blanco); color: var(--primario); }
+button.secundario:hover { background: #eff6ff; }
+button.peligro { background: var(--peligro); border-color: var(--peligro); }
+.acciones { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+
+/* Formularios */
+.formulario { display: grid; gap: 0.25rem; }
+.campo { display: grid; gap: 0.25rem; margin-bottom: 0.75rem; }
+label { font-weight: 600; }
+input, select, textarea {
+  font: inherit; padding: 0.5rem; border: 1px solid var(--borde);
+  border-radius: var(--radio); background: var(--blanco); width: 100%;
+}
+[aria-invalid='true'] { border-color: var(--peligro); background: #fef2f2; }
+.ayuda { color: var(--suave); }
+.error-campo { color: var(--peligro); font-weight: 600; }
+.filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 1rem; }
+
+/* Alertas */
+.alerta { padding: 0.75rem 1rem; border-radius: var(--radio); margin-bottom: 1rem; border-left: 5px solid; }
+.alerta-error { background: #fef2f2; border-color: var(--peligro); color: #7f1d1d; }
+.alerta-exito { background: #f0fdf4; border-color: var(--exito); color: var(--exito); }
+.alerta-info { background: #eff6ff; border-color: var(--primario); color: var(--primario-oscuro); }
+
+/* Paneles y tablas */
+.panel, .tarjeta, .tarjeta-acceso {
+  background: var(--blanco); border: 1px solid var(--borde); border-radius: var(--radio);
+  padding: 1.25rem; margin-bottom: 1rem;
+}
+.tarjeta-acceso { max-width: 420px; margin: 4rem auto; }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+.tabla-contenedor { overflow-x: auto; background: var(--blanco); border-radius: var(--radio); }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 0.6rem; border-bottom: 1px solid var(--borde); vertical-align: top; }
+th { background: #f9fafb; }
+.datos { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1rem; }
+.datos dt { font-weight: 600; color: var(--suave); }
+.datos dd { margin: 0; }
+.texto-largo { white-space: pre-wrap; }
+.vacio, .cargando { color: var(--suave); }
+.paginacion { display: flex; align-items: center; gap: 1rem; justify-content: center; margin: 1rem 0; }
+
+/* Insignias */
+.insignias { display: flex; gap: 0.5rem; }
+.insignia { display: inline-block; padding: 0.1rem 0.6rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
+.estado-pendiente { background: #fef3c7; color: #78350f; }
+.estado-en_proceso { background: #dbeafe; color: #1e3a8a; }
+.estado-resuelta { background: #dcfce7; color: #14532d; }
+.estado-cerrada { background: #e5e7eb; color: #374151; }
+.prioridad-baja { background: #ecfdf5; color: #065f46; }
+.prioridad-media { background: #fef9c3; color: #713f12; }
+.prioridad-alta { background: #ffedd5; color: #7c2d12; }
+.prioridad-critica { background: #fee2e2; color: #7f1d1d; }
+
+/* Indicadores */
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+.tarjeta h2 { font-size: 0.95rem; color: var(--suave); }
+.cifra { font-size: 2rem; font-weight: 700; margin: 0; }
+.barras { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
+.barras li { display: grid; grid-template-columns: 7rem 1fr 6rem; align-items: center; gap: 0.5rem; }
+.barra-pista { background: #e5e7eb; border-radius: 999px; height: 0.9rem; overflow: hidden; }
+.barra-relleno { display: block; height: 100%; }
+.barra-relleno.estado-pendiente, .barra-relleno.prioridad-media { background: #d97706; }
+.barra-relleno.estado-en_proceso { background: #2563eb; }
+.barra-relleno.estado-resuelta, .barra-relleno.prioridad-baja { background: #16a34a; }
+.barra-relleno.estado-cerrada { background: #6b7280; }
+.barra-relleno.prioridad-alta { background: #ea580c; }
+.barra-relleno.prioridad-critica { background: #dc2626; }
+.barra-valor { text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 640px) {
+  .barra nav { order: 3; flex-basis: 100%; }
+  .barras li { grid-template-columns: 5.5rem 1fr 5rem; }
+}

@@ -1,0 +1,32 @@
+# Secretos y configuración local: nunca se versionan
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+backend/reportes/
+frontend/reportes/
+reportes/
+*.log
+
+# Node
+node_modules/
+dist/
+
+# JMeter (los reportes crudos se generan en cada ejecución)
+pruebas/jmeter/resultados/
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Enunciado del proyecto (documento del docente, no se publica)
+*.pdf

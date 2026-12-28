@@ -1,0 +1,37 @@
+# Ambiente de PRODUCCIÓN o DEMOSTRACIÓN: imágenes optimizadas, reinicio automático,
+# solo el frontend (Nginx) se publica; la API y la base de datos quedan en la red interna.
+#   ./run.sh prod
+name: incidentflow-prod
+
+services:
+  db:
+    restart: unless-stopped
+    volumes:
+      - datos-prod:/var/lib/postgresql/data
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  backend:
+    build:
+      target: prod
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  frontend:
+    build:
+      target: prod
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PUERTO:-8088}:80"
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
+volumes:
+  datos-prod:
