@@ -284,26 +284,36 @@ jobs:
           # GHCR exige nombres en minúsculas
           dueno="$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
           : > imagenes_publicadas.txt
+
+          # Publica una etiqueta con hasta 3 intentos (DEF-008: rechazo intermitente de GHCR).
+          # Cada fallo queda como aviso en el registro; si fallan los 3, el paso termina en rojo.
+          publicar() {
+            local ref="$1" intento
+            for intento in 1 2 3; do
+              if docker push "$ref"; then
+                return 0
+              fi
+              if [ "$intento" -lt 3 ]; then
+                echo "::warning title=Reintento de publicación::docker push $ref falló (intento $intento de 3). Nuevo intento en $((intento * 10)) s."
+                sleep $((intento * 10))
+              fi
+            done
+            echo "::error title=GHCR rechazó la publicación::docker push $ref falló en los 3 intentos."
+            return 1
+          }
+
           for servicio in backend frontend; do
             imagen="ghcr.io/$dueno/incidentflow-$servicio"
             echo "::group::Construir $imagen"
-            # --provenance=false y --sbom=false: imagen con un solo manifiesto, sin el índice
-            # de atestaciones que Docker 29 agrega por defecto (DEF-008, hipótesis H2)
-            docker buildx build --target prod --provenance=false --sbom=false --load \
+            docker build --target prod \
               --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
               --label "org.opencontainers.image.revision=$GITHUB_SHA" \
               -t "$imagen:${GITHUB_SHA::7}" -t "$imagen:latest" "./$servicio"
-            echo "Formato local: $(docker image inspect "$imagen:${GITHUB_SHA::7}" \
-              --format '{{if .Descriptor}}{{.Descriptor.MediaType}}{{else}}manifiesto (almacén clásico){{end}}')"
             echo "Etiqueta source: $(docker image inspect "$imagen:${GITHUB_SHA::7}" \
               --format '{{index .Config.Labels "org.opencontainers.image.source"}}')"
             echo "::endgroup::"
-            for etiqueta in "${GITHUB_SHA::7}" latest; do
-              if ! docker push "$imagen:$etiqueta"; then
-                echo "::error title=GHCR rechazó la publicación::No se pudo publicar $imagen:$etiqueta. Revise en GitHub, en Packages > incidentflow-$servicio > Package settings > Manage Actions access, que el repositorio $GITHUB_REPOSITORY tenga el rol Write."
-                exit 1
-              fi
-            done
+            publicar "$imagen:${GITHUB_SHA::7}"
+            publicar "$imagen:latest"
             echo "$imagen:${GITHUB_SHA::7}" >> imagenes_publicadas.txt
           done
 
@@ -312,7 +322,7 @@ jobs:
         env:
           RESULTADO: ${{ steps.publicar.outcome }}
         run: |
-          # "Imágenes publicadas" solo aparece si la publicación terminó bien (DEF-008)
+          # "Imágenes publicadas" solo aparece si la publicación terminó bien (DEF-009)
           if [ "$RESULTADO" = success ]; then
             {
               echo "## Imágenes publicadas"

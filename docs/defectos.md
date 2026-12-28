@@ -14,7 +14,8 @@ Estado: Abierto, En corrección, Corregido, Verificado, Cerrado.
 | DEF-005 | test.sh no podía leer las respuestas HTTP en Git Bash (falso negativo) | Media | Scripts de pruebas | Cerrado | 2026-12-28 |
 | DEF-006 | Las rutas inexistentes respondían `{"detail"}` en lugar del formato de error del proyecto | Baja | Backend, manejo de errores | Cerrado | 2026-12-28 |
 | DEF-007 | Carrera de `grep -q` en tuberías con `pipefail` (falsos fallos intermitentes) | Media | Scripts (salud y verificación) | Cerrado | 2026-12-28 |
-| DEF-008 | El trabajo 5 no puede publicar en GHCR (`denied`) y el resumen decía "Imágenes publicadas" igual | Alta | Pipeline, entrega controlada | En corrección | 2026-12-28 |
+| DEF-008 | Rechazo intermitente de GHCR (`denied`) al publicar; causa no demostrada | Media | Pipeline, entrega controlada | En corrección | 2026-12-28 |
+| DEF-009 | El resumen decía "Imágenes publicadas" aunque la publicación fallara | Media | Pipeline, reporte | En corrección | 2026-12-28 |
 
 ## Detalle
 
@@ -111,48 +112,48 @@ Estado: Abierto, En corrección, Corregido, Verificado, Cerrado.
 | Acción correctiva | Las dos comprobaciones leen el texto con `<<<` en lugar de una tubería. |
 | Verificación | ShellCheck termina con código 0. `scripts/verificar_despliegue.sh` pasa contra un ambiente encendido (6 de 6, código 0) y falla contra uno apagado (código 5). `./test.sh` completo aprueba sus 4 etapas. |
 
-### DEF-008: el trabajo 5 del pipeline no puede publicar las imágenes en GHCR
+### DEF-008: rechazo intermitente de GHCR al publicar en el trabajo 5
 
 | Campo | Valor |
 |---|---|
-| Descripción | En la primera ejecución del pipeline en GitHub Actions, los trabajos 1 a 4 terminaron bien y el trabajo 5 (entrega controlada) se aprobó, pero falló al publicar en GHCR. Las capas de la imagen se subieron y el registro rechazó el paso final con `error from registry: denied`. Además, el resumen de la ejecución mostraba el título "Imágenes publicadas" aunque no se había publicado nada, porque el título se escribía antes de publicar. |
-| Severidad | Alta: impide la entrega controlada (despliegue final del pipeline). El resumen engañoso afecta la confiabilidad del reporte. |
-| Ejecución | https://github.com/Samuel-Yambay/incidentflow/actions/runs/52290933416 (commit `22f372a`, trabajo 5, paso "Construir y publicar imágenes de producción en GHCR"). |
-| Pasos para reproducir | 1. Push a `main`. 2. Aprobar el despliegue en el ambiente `produccion`. 3. Revisar el registro del trabajo 5. |
-| Resultado esperado | Imágenes `ghcr.io/samuel-yambay/incidentflow-backend` y `-frontend` publicadas con las etiquetas del commit y `latest`; el resumen las lista. |
-| Resultado obtenido | `be125f03e30b: Pushed`, `95e67d9a68c4: Pushed`, `error from registry: denied`, código de salida 1. Consulta anónima a GHCR después del fallo: `incidentflow-backend` existe, es público y tiene `"tags": null` (el paquete se creó y las capas llegaron, pero ninguna etiqueta). `incidentflow-frontend` no existe (el proceso se detuvo en el backend). |
-| Estado | En corrección. El cambio está en la rama `fix/publicacion-ghcr`; se verifica cuando llegue a `main` y se apruebe el trabajo 5. |
+| Descripción | En el intento 1 de la primera ejecución del pipeline, el trabajo 5 (entrega controlada) falló al publicar la imagen del backend en GHCR: las capas se subieron y el registro rechazó el paso final con `error from registry: denied`. El intento 2 del mismo trabajo, sobre el mismo commit y sin ningún cambio, terminó bien. |
+| Severidad | Media: detiene la entrega final, pero se recupera al reintentar. |
+| Ejecución | https://github.com/Samuel-Yambay/incidentflow/actions/runs/52290933416 (commit `22f372a`). Intento 1: trabajo 5 en `failure` (12:07:43 a 12:08:08 UTC). Intento 2: trabajo 5 en `success` (12:19:24 a 12:20:04 UTC). |
+| Pasos para reproducir | No se puede reproducir a voluntad: el mismo trabajo, con el mismo código, falló una vez y pasó la siguiente. |
+| Resultado esperado | Imágenes `incidentflow-backend` e `incidentflow-frontend` publicadas en GHCR con las etiquetas del commit y `latest`. |
+| Resultado obtenido | Intento 1: `be125f03e30b: Pushed`, `95e67d9a68c4: Pushed`, `error from registry: denied`, código de salida 1. Tras el intento 2, una consulta anónima a GHCR muestra las dos imágenes con las etiquetas `22f372a` y `latest`. |
+| Estado | En corrección (rama `fix/publicacion-ghcr`). Se cierra cuando el cambio llegue a `main` y el trabajo 5 termine bien. |
 
-**Comprobado:** el trabajo tiene `permissions` con `contents: read` y `packages: write`, inicia
-sesión en `ghcr.io` con `GITHUB_TOKEN`, y las imágenes llevan
-`org.opencontainers.image.source=https://github.com/Samuel-Yambay/incidentflow`. El problema
-del resumen es demostrable: el título se escribía antes del primer `docker push`.
+**Causa: no demostrada.** El registro solo dice `denied`, sin motivo. Entre los dos intentos no
+cambió el código, el workflow, los permisos ni la configuración del paquete, así que el rechazo
+fue intermitente y del lado del registro o del token. Las hipótesis que se plantearon primero
+(acceso del repositorio al paquete y formato de la imagen con atestaciones) quedan descartadas:
+el intento 2 publicó con la misma configuración, y GHCR guarda las imágenes como índice OCI con
+atestación (plataformas `linux/amd64` y `unknown/unknown`), es decir, aceptó ese formato.
 
-**Causa del rechazo: no demostrada.** El registro público solo muestra `denied`, sin el motivo.
-Hipótesis:
+**Acción correctiva:** cada `docker push` se intenta hasta 3 veces, con esperas de 10 y 20
+segundos. Cada fallo queda en el registro como aviso (`::warning`) y, si fallan los 3 intentos,
+el paso termina en rojo con un error (`::error`). Probado en local con `docker` simulado: dos
+fallos y éxito (código 0, dos avisos) y tres fallos (código 1, error). No se quitó la aprobación
+manual ni se cambió el `GITHUB_TOKEN`.
 
-- **H1, acceso del repositorio al paquete:** el paquete existe pero el repositorio no tiene el
-  rol Write en "Manage Actions access". Se descarta o confirma en GitHub, en Packages >
-  incidentflow-backend > Package settings.
-- **H2, formato de la imagen:** con Docker 29 y el almacén de containerd, `docker build` produce
-  un índice OCI con un manifiesto de atestación adicional (plataforma `unknown/unknown`).
-  Se comprobó en el Docker 29.8.2 local; no se sabe aún qué versión tiene el ejecutor de GitHub.
-  Las capas subirían bien y el rechazo llegaría al enviar el índice, que coincide con lo observado.
+### DEF-009: el resumen del trabajo 5 decía "Imágenes publicadas" aunque la publicación fallara
 
-**Acción correctiva (rama `fix/publicacion-ghcr`):**
+| Campo | Valor |
+|---|---|
+| Descripción | En la ejecución con DEF-008, el resumen del trabajo 5 mostraba el título "Imágenes publicadas" aunque ninguna imagen se había publicado. |
+| Severidad | Media: el reporte del pipeline daba información falsa sobre la entrega. |
+| Ejecución | https://github.com/Samuel-Yambay/incidentflow/actions/runs/52290933416 (intento 1, trabajo 5). |
+| Pasos para reproducir | 1. Hacer que falle `docker push` en el trabajo 5. 2. Abrir el resumen de la ejecución. |
+| Resultado esperado | El resumen indica que la publicación falló. |
+| Resultado obtenido | El resumen mostraba "## Imágenes publicadas". |
+| Estado | En corrección (rama `fix/publicacion-ghcr`). Se cierra cuando el cambio llegue a `main`. |
 
-1. Las imágenes se construyen con `docker buildx build --provenance=false --sbom=false`, que
-   produce un manifiesto simple (comprobado en local: `application/vnd.oci.image.manifest.v1+json`).
-   Atiende H2.
-2. Paso nuevo de diagnóstico: versión de Docker y almacén de imágenes del ejecutor. Antes de cada
-   push se imprime el formato de la imagen y su etiqueta `source`.
-3. Si `docker push` falla, el trabajo termina con código 1 y una anotación de error que indica
-   qué imagen falló y dónde revisar el acceso del paquete (H1). No se ocultan errores.
-4. El resumen dice "Imágenes publicadas" solo si el paso de publicación terminó bien. Si falló,
-   dice "Publicación en GHCR fallida" y lista lo que alcanzó a publicarse. Probado en local con
-   los tres resultados posibles (éxito, fallo, no ejecutado).
-5. Se mantienen la aprobación manual del ambiente `produccion` y el `GITHUB_TOKEN`; no se usa
-   ningún token personal.
+**Causa (demostrada en el código):** el script escribía el título en `$GITHUB_STEP_SUMMARY` antes
+del primer `docker push`; cuando el push fallaba, el título ya estaba escrito.
 
-**Verificación:** pendiente de la ejecución en `main`. Si vuelve a fallar, el nuevo diagnóstico
-y la anotación permiten distinguir entre H1 y H2.
+**Acción correctiva:** la publicación guarda en un archivo cada imagen que termina bien, y un paso
+aparte con `if: always()` escribe el resumen según el resultado del paso de publicación. Solo dice
+"Imágenes publicadas" si ese paso terminó en `success`; si no, dice "Publicación en GHCR fallida"
+y lista lo que alcanzó a publicarse. Probado en local con los tres resultados posibles (éxito,
+fallo y paso no ejecutado).
