@@ -266,25 +266,72 @@ jobs:
       - name: Checkout del código
         uses: actions/checkout@v7
 
-      - name: Construir y publicar imágenes de producción en GHCR
+      - name: Diagnóstico de Docker en el ejecutor
+        run: |
+          docker version --format 'Docker cliente {{.Client.Version}}, servidor {{.Server.Version}}'
+          docker info --format 'Almacén de imágenes: {{.Driver}} {{.DriverStatus}}'
+          docker buildx version
+
+      - name: Iniciar sesión en GHCR con GITHUB_TOKEN
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Construir y publicar imágenes de producción en GHCR
+        id: publicar
         run: |
+          set -euo pipefail
           # GHCR exige nombres en minúsculas
           dueno="$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
-          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          {
-            echo "## Imágenes publicadas"
-            echo
-          } >> "$GITHUB_STEP_SUMMARY"
+          : > imagenes_publicadas.txt
           for servicio in backend frontend; do
             imagen="ghcr.io/$dueno/incidentflow-$servicio"
-            docker build --target prod \
+            echo "::group::Construir $imagen"
+            # --provenance=false y --sbom=false: imagen con un solo manifiesto, sin el índice
+            # de atestaciones que Docker 29 agrega por defecto (DEF-008, hipótesis H2)
+            docker buildx build --target prod --provenance=false --sbom=false --load \
               --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
               --label "org.opencontainers.image.revision=$GITHUB_SHA" \
               -t "$imagen:${GITHUB_SHA::7}" -t "$imagen:latest" "./$servicio"
-            docker push "$imagen:${GITHUB_SHA::7}"
-            docker push "$imagen:latest"
-            echo "- \`$imagen:${GITHUB_SHA::7}\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "Formato local: $(docker image inspect "$imagen:${GITHUB_SHA::7}" \
+              --format '{{if .Descriptor}}{{.Descriptor.MediaType}}{{else}}manifiesto (almacén clásico){{end}}')"
+            echo "Etiqueta source: $(docker image inspect "$imagen:${GITHUB_SHA::7}" \
+              --format '{{index .Config.Labels "org.opencontainers.image.source"}}')"
+            echo "::endgroup::"
+            for etiqueta in "${GITHUB_SHA::7}" latest; do
+              if ! docker push "$imagen:$etiqueta"; then
+                echo "::error title=GHCR rechazó la publicación::No se pudo publicar $imagen:$etiqueta. Revise en GitHub, en Packages > incidentflow-$servicio > Package settings > Manage Actions access, que el repositorio $GITHUB_REPOSITORY tenga el rol Write."
+                exit 1
+              fi
+            done
+            echo "$imagen:${GITHUB_SHA::7}" >> imagenes_publicadas.txt
           done
-          docker logout ghcr.io
+
+      - name: Resumen de la entrega
+        if: always()
+        env:
+          RESULTADO: ${{ steps.publicar.outcome }}
+        run: |
+          # "Imágenes publicadas" solo aparece si la publicación terminó bien (DEF-008)
+          if [ "$RESULTADO" = success ]; then
+            {
+              echo "## Imágenes publicadas"
+              echo
+              while read -r linea; do printf -- "- \`%s\`\n" "$linea"; done < imagenes_publicadas.txt
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "## Publicación en GHCR fallida"
+              echo
+              echo "Resultado del paso de publicación: \`${RESULTADO:-no ejecutado}\`. Revise su registro."
+              if [ -s imagenes_publicadas.txt ]; then
+                echo
+                echo "Alcanzaron a publicarse antes del fallo:"
+                while read -r linea; do printf -- "- \`%s\`\n" "$linea"; done < imagenes_publicadas.txt
+              fi
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Cerrar sesión en GHCR
+        if: always()
+        run: docker logout ghcr.io
