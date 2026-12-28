@@ -136,9 +136,9 @@ hasta entonces dicen "Pendiente de ejecución". El detalle completo de cada caso
 | CP-DV-01 | RNF01, RNF08 | `/health` refleja el estado real | 200 con BD activa; 503 con BD detenida | 2 de 2 pruebas automatizadas aprobadas | Aprobado |
 | CP-DV-02 | RNF01, RNF08 | Fallo controlado: detener servicio, detectar, restaurar y verificar | Fallo visible en `/health` y logs; recuperación verificada | Pendiente de ejecución | Pendiente |
 | CP-DV-03 | RNF08 | Los errores quedan registrados con `request_id` | Log JSON con nivel ERROR, ruta y traza | 4 de 4 pruebas automatizadas aprobadas | Aprobado |
-| CP-DV-04 | RNF06 | El pipeline ejecuta las pruebas en cada push | Ejecución en GitHub Actions con reporte | Pendiente de ejecución | Pendiente |
+| CP-DV-04 | RNF06 | El pipeline ejecuta las pruebas en cada push | Ejecución en GitHub Actions con reporte | Ejecución https://github.com/Samuel-Yambay/incidentflow/actions/runs/52295737689 (push a `main`, merge `796ef3f`): 5 de 5 trabajos en `success`; pytest 198 aprobadas, Vitest 57 aprobadas, despliegue demo verificado (6 de 6) y entrega a GHCR con aprobación manual. Falta la demostración de bloqueo con una prueba fallida (pull request) | Aprobado (bloqueo pendiente de demostrar) |
 | CP-DV-05 | RNF04 | Despliegue limpio con `docker compose up -d` | Tres servicios `healthy` | `./run.sh prod` y `./run.sh dev`: db, backend y frontend `healthy`, `/health` 200; los datos persisten tras `detener` e `iniciar` | Aprobado |
-| CP-DV-06 | RNF05 | Análisis estático y estructura modular | `ruff`, ESLint, ShellCheck y actionlint sin errores | Ejecución local: ruff, ESLint, ShellCheck y actionlint sin errores ni avisos (ShellCheck encontró DEF-007, ya corregido). Falta la ejecución en GitHub Actions | Pendiente |
+| CP-DV-06 | RNF05 | Análisis estático y estructura modular | `ruff`, ESLint, ShellCheck y actionlint sin errores | Trabajo 1 de la ejecución https://github.com/Samuel-Yambay/incidentflow/actions/runs/52295737689: ruff, ESLint, ShellCheck y validación de Compose en `success`. actionlint se ejecuta en local (sin errores). ShellCheck encontró DEF-007, ya corregido | Aprobado |
 
 ### 3.8 Frontend (Vitest, Testing Library y jsdom)
 
@@ -174,10 +174,18 @@ de ahí salen las columnas "Resultado obtenido" y "Estado" de este documento.
 | 2026-12-28 | 2, backend | `pytest --requiere-bd --cov=app --cov-branch` con PostgreSQL 16 real | 196 aprobadas, 0 fallidas, 0 omitidas; 38 casos aprobados | 98.3 % de líneas y ramas en `app/` |
 | 2026-12-28 | 3, frontend | `npm run test:cobertura` (Vitest 5.1.2, jsdom) | 57 aprobadas, 0 fallidas; 10 casos CP-FE aprobados | 84.5 % de líneas en `src/`; 98.1 % en `src/utilidades` |
 | 2026-12-28 | 4, contenedores | `./test.sh` (todo dentro de Docker: ruff, ESLint, pytest con PostgreSQL 16, Vitest, sistema vía Nginx) | 4 de 4 etapas aprobadas; backend 198 aprobadas; frontend 57 aprobadas; CP-IT-09 y CP-DV-05 aprobados | Backend 98.3 %; frontend 84.5 % |
+| 2026-12-28 | 5, pipeline | GitHub Actions, https://github.com/Samuel-Yambay/incidentflow/actions/runs/52295737689 (merge `796ef3f`) | 5 de 5 trabajos aprobados; CP-DV-04 y CP-DV-06 aprobados; imágenes `796ef3f` publicadas en GHCR | Backend 98.3 %; frontend 84.5 % |
+| 2026-12-28 | 5, guía del equipo | Clon limpio de `main` (`796ef3f`) en una carpeta temporal siguiendo `docs/guia_equipo.md` | `setup.sh` 0; `run.sh prod`, `run.sh dev` y `run.sh test` `healthy`; login del administrador con `ADMIN_CLAVE` 200; `./test.sh` 4 de 4 etapas aprobadas (198 y 57 pruebas) | Backend 98.3 %; frontend 84.45 % |
+
+**Cifra de cobertura del backend.** Todos los documentos usan **98.3 %**: es el total de coverage.py
+con `branch = true`, que combina líneas y ramas ((972 + 127) / (980 + 138) en la ejecución de la
+etapa 5), y es la cifra que compara el umbral `fail_under = 80`. Hasta el merge `796ef3f`, el
+resumen de GitHub Actions mostraba **99.2 %**, que es solo la tasa de líneas (`line-rate` del XML,
+972 de 980). Desde la rama `docs/cierre-etapa5`, el resumen muestra el 98.3 % y aparte el desglose
+(líneas 99.2 %, ramas 92.0 %). En el frontend la cifra es de líneas (84.45 %, redondeada a 84.5 %).
 
 Casos aún pendientes, por etapa:
-- Etapa 5 (pipeline): CP-DV-04 y CP-DV-06. Todos los pasos del pipeline se simularon en local y pasan;
-  quedan pendientes hasta que el pipeline corra en GitHub Actions (requiere subir el repositorio).
+- Etapa 5 (pipeline): demostración de que un pull request con una prueba fallida queda en rojo (parte de CP-DV-04).
 - Etapa 6 (sistema, rendimiento y fallo controlado): CP-ST-01 a CP-ST-08, CP-PR-01, CP-PR-02, CP-DV-02.
 
 En la etapa 3 también se hizo una revisión exploratoria manual en el navegador, con el backend real

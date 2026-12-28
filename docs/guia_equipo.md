@@ -1,7 +1,7 @@
 # Guía del equipo de IncidentFlow
 
 Esta guía es para un integrante que llega sin contexto: qué hay hecho, cómo ejecutarlo en
-Windows desde cero, cómo trabajar con git y qué falta. Última actualización: 2026-12-28.
+Windows desde cero, cómo trabajar con git y qué falta. Última actualización: 2026-12-28 (probada desde un clon limpio).
 
 ## 1. En qué punto estamos
 
@@ -11,16 +11,16 @@ Windows desde cero, cómo trabajar con git y qué falta. Última actualización:
 | 2 | Backend con pruebas | Aprobada | 198 pruebas pytest aprobadas, 98.3 % de cobertura (líneas y ramas) |
 | 3 | Frontend React | Aprobada | 57 pruebas Vitest aprobadas, 84.5 % de líneas |
 | 4 | Docker, tres ambientes y scripts | Aprobada | `./test.sh` con 4 de 4 etapas aprobadas; dev y prod `healthy` |
-| 5 | Pipeline CI/CD | En curso | Workflow validado en local. Primer push hecho; se espera el resultado en GitHub Actions |
+| 5 | Pipeline CI/CD | En curso | 5 de 5 trabajos en verde en `main` (https://github.com/Samuel-Yambay/incidentflow/actions/runs/52295737689); imágenes en GHCR. Falta la demostración de bloqueo |
 | 6 | Pruebas de sistema, JMeter, monitoreo y fallo controlado | Pendiente | |
 | 7 | Evidencias para el informe | Pendiente | |
 
-**Punto exacto donde quedamos:** se hizo el primer commit y el push a `main`. Falta confirmar
-que el pipeline termina en verde en la pestaña Actions del repositorio. Después se prueba esta
-guía desde un clon limpio y se demuestra que el pipeline bloquea una prueba fallida. La etapa 6
-todavía no empieza.
+**Punto exacto donde quedamos:** el pipeline está en verde en `main` (merge `796ef3f` del pull
+request #4) y esta guía se probó desde un clon limpio. Falta demostrar que un pull request con una
+prueba fallida queda en rojo y cerrar la etapa 5. La etapa 6 todavía no empieza.
 
-Defectos reales encontrados y cerrados: 7 (ver `docs/defectos.md`).
+Defectos reales registrados: 9, todos cerrados; DEF-008 como mitigado, porque su causa no se demostró
+(ver `docs/defectos.md`).
 
 ## 2. Mapa del repositorio
 
@@ -73,6 +73,12 @@ cd incidentflow
 `setup.sh` comprueba Docker, crea `.env.dev`, `.env.test` y `.env.prod` con claves aleatorias,
 valida Compose y construye las imágenes. La primera vez tarda varios minutos.
 Los archivos `.env.*` son personales: nunca se suben a GitHub.
+
+**Una sola copia del repositorio por equipo.** Los ambientes se llaman `incidentflow-dev`,
+`incidentflow-test` e `incidentflow-prod` sin importar la carpeta. Una segunda copia en el mismo
+equipo usaría los mismos volúmenes de datos, pero con las claves nuevas de su propio `setup.sh`,
+y el backend no podría conectarse a la base. Si necesita una segunda copia, ejecútela con otro
+nombre de proyecto, por ejemplo `COMPOSE_PROJECT_NAME=copia-prod ./run.sh prod`.
 
 ## 5. Levantar cada ambiente
 
@@ -155,7 +161,8 @@ Convenciones:
 - Mensajes de commit en español, en presente y describiendo el cambio ("Corrige...", "Agrega...").
 - Si encuentra un error real, regístrelo en `docs/defectos.md` con todos sus campos.
 - Nunca suba archivos `.env.*` (excepto `.env.example`), contraseñas ni reportes generados.
-- No use `git push --force` sobre `main`.
+- No use `git push --force` sobre `main`. Reescribir `main` cierra los pull requests abiertos contra
+  ella (pasó el 2026-12-28 con los de Dependabot).
 
 ## 8. Problemas comunes
 
@@ -184,9 +191,10 @@ docker ps --format "table {{.Names}}\t{{.Ports}}"
 | Completar integrantes, roles y fecha de entrega en `docs/backlog.md` y `CLAUDE.md` | Todas | Scrum Master |
 | Registrar las reuniones reales (planificación, revisión, retrospectiva) en `docs/seguimiento.md` | Todas | Scrum Master |
 | Crear el tablero en GitHub Projects con las historias y tareas del backlog | Todas | Product Owner |
-| Confirmar el pipeline en verde y dejar capturas como evidencia | 5 | DevOps |
+| Dejar capturas del pipeline en verde y de la demostración de bloqueo como evidencia | 5 | DevOps |
 | Pruebas de sistema con Playwright en Chromium y Firefox (CP-ST-01 a CP-ST-08) | 6 | QA y frontend |
 | Plan JMeter: carga de 20 usuarios por 3 minutos y estrés con 20, 40 y 60 (CP-PR-01, CP-PR-02) | 6 | QA |
 | Demostración de fallo controlado y recuperación (CP-DV-02) | 6 | DevOps |
 | Validación funcional con escenarios de usuario | 6 | Product Owner y QA |
 | Informe técnico de 15 a 20 páginas, capturas y guion de defensa | 7 | Todos |
+| Decidir las actualizaciones de Dependabot (Python 3.15, Node 26, Nginx 1.31) después de la entrega | Después de la 7 | DevOps |
