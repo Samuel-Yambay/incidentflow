@@ -1,0 +1,42 @@
+# Ambiente de DESARROLLO: recarga automática del código, puertos abiertos para depurar.
+#   ./run.sh dev
+name: incidentflow-dev
+
+services:
+  db:
+    ports:
+      - "127.0.0.1:${BD_PUERTO:-5435}:5432"   # solo desde este equipo, para depurar con psql
+    volumes:
+      - datos-dev:/var/lib/postgresql/data
+
+  backend:
+    build:
+      target: dev
+    volumes:
+      # El código se monta: al guardar un archivo Uvicorn se reinicia solo
+      - ./backend/app:/app/app
+      - ./backend/migraciones:/app/migraciones
+    ports:
+      - "127.0.0.1:${BACKEND_PUERTO:-8000}:8000"   # /docs disponible en desarrollo
+
+  frontend:
+    build:
+      target: dev
+    environment:
+      VITE_BACKEND_URL: http://backend:8000
+      VITE_SONDEO: "1"
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+      - ./frontend/index.html:/app/index.html
+    ports:
+      - "127.0.0.1:${FRONTEND_PUERTO:-5173}:5173"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:5173/"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+volumes:
+  datos-dev:

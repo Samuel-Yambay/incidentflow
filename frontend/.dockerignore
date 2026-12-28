@@ -1,0 +1,5 @@
+node_modules/
+dist/
+reportes/
+.env
+.env.*

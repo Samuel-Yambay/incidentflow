@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "backend-dev",
+      "runtimeExecutable": "backend/.venv/Scripts/uvicorn.exe",
+      "runtimeArgs": ["app.main:crear_app", "--factory", "--app-dir", "backend", "--host", "127.0.0.1", "--port", "8000", "--env-file", "backend/.env.local"],
+      "port": 8000
+    },
+    {
+      "name": "frontend-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend", "run", "dev", "--", "--host", "localhost", "--port", "5173", "--strictPort"],
+      "port": 5173
+    }
+  ]
+}

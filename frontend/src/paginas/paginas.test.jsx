@@ -1,0 +1,202 @@
+/** Pruebas de páginas con la API simulada (vi.mock): comportamiento visible para el usuario. */
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
+
+import { ErrorApi, api } from '../api/cliente'
+import RutaProtegida from '../componentes/RutaProtegida'
+import { ProveedorSesion } from '../contexto/SesionContexto'
+import {
+  ADMIN,
+  USUARIO,
+  iniciarSesionComo,
+  renderizarEnRuta,
+} from '../pruebas/utilidades'
+import { Login } from './Acceso'
+import DetalleIncidencia from './DetalleIncidencia'
+import Indicadores from './Indicadores'
+
+const INCIDENCIA = {
+  id: 5,
+  titulo: 'Servidor caído',
+  descripcion: 'No responde',
+  prioridad: 'critica',
+  estado: 'pendiente',
+  fecha_registro: '2026-12-28T10:00:00Z',
+  fecha_resolucion: null,
+  creador_id: 3,
+  responsable_id: null,
+}
+
+function simularDetalle(incidencia = INCIDENCIA) {
+  vi.spyOn(api, 'obtenerIncidencia').mockResolvedValue(incidencia)
+  vi.spyOn(api, 'historial').mockResolvedValue([])
+  vi.spyOn(api, 'listarUsuarios').mockResolvedValue([ADMIN, USUARIO, { id: 3, nombre: 'Pedro' }])
+}
+
+describe('CP-FE-06 acceso y sesión (RF02)', () => {
+  it('sin sesión una ruta protegida redirige al login', () => {
+    renderizarEnRuta(<RutaProtegida />, {
+      ruta: '/incidencias',
+      patron: '/incidencias',
+      extras: [['/login', <p key="l">Pantalla de login</p>]],
+    })
+
+    expect(screen.getByText('Pantalla de login')).toBeInTheDocument()
+  })
+
+  it('credenciales incorrectas muestran el mensaje del servidor', async () => {
+    vi.spyOn(api, 'iniciarSesion').mockRejectedValue(
+      new ErrorApi(401, 'credenciales_invalidas', 'Email o contraseña incorrectos'),
+    )
+    const usuario = userEvent.setup()
+    renderizarEnRuta(<Login />, { ruta: '/login', patron: '/login' })
+
+    await usuario.type(screen.getByLabelText('Email'), 'ana@example.com')
+    await usuario.type(screen.getByLabelText('Contraseña'), 'mala')
+    await usuario.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Email o contraseña incorrectos')
+  })
+
+  it('regresión DEF-004: tras registrarse, un login fallido oculta el aviso de cuenta creada', async () => {
+    vi.spyOn(api, 'iniciarSesion').mockRejectedValue(
+      new ErrorApi(401, 'credenciales_invalidas', 'Email o contraseña incorrectos'),
+    )
+    const usuario = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/login', state: { registrado: true } }]}>
+        <ProveedorSesion>
+          <Login />
+        </ProveedorSesion>
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('Cuenta creada. Ya puede iniciar sesión.')).toBeInTheDocument()
+
+    await usuario.type(screen.getByLabelText('Email'), 'ana@example.com')
+    await usuario.type(screen.getByLabelText('Contraseña'), 'mala')
+    await usuario.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Email o contraseña incorrectos')
+    expect(screen.queryByText('Cuenta creada. Ya puede iniciar sesión.')).not.toBeInTheDocument()
+  })
+
+  it('login correcto guarda la sesión y entra al listado', async () => {
+    vi.spyOn(api, 'iniciarSesion').mockResolvedValue({ token_acceso: 't', usuario: USUARIO })
+    const usuario = userEvent.setup()
+    renderizarEnRuta(<Login />, {
+      ruta: '/login',
+      patron: '/login',
+      extras: [['/incidencias', <p key="i">Listado</p>]],
+    })
+
+    await usuario.type(screen.getByLabelText('Email'), 'ana@example.com')
+    await usuario.type(screen.getByLabelText('Contraseña'), 'ClaveSegura1')
+    await usuario.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
+
+    expect(await screen.findByText('Listado')).toBeInTheDocument()
+    expect(JSON.parse(sessionStorage.getItem('incidentflow.sesion')).token).toBe('t')
+  })
+
+  it('campos vacíos no llaman al servidor', async () => {
+    const espia = vi.spyOn(api, 'iniciarSesion')
+    const usuario = userEvent.setup()
+    renderizarEnRuta(<Login />, { ruta: '/login', patron: '/login' })
+
+    await usuario.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Ingrese su email y su contraseña')
+    expect(espia).not.toHaveBeenCalled()
+  })
+})
+
+describe('CP-FE-07 detalle de incidencia: permisos y errores (RF04, RF05, RN3, RN6)', () => {
+  it('incidencia inexistente muestra "Incidencia no encontrada"', async () => {
+    iniciarSesionComo(USUARIO)
+    vi.spyOn(api, 'obtenerIncidencia').mockRejectedValue(
+      new ErrorApi(404, 'incidencia_no_encontrada', 'No existe'),
+    )
+    vi.spyOn(api, 'historial').mockRejectedValue(new ErrorApi(404, 'x', 'No existe'))
+    vi.spyOn(api, 'listarUsuarios').mockResolvedValue([])
+    renderizarEnRuta(<DetalleIncidencia />, { ruta: '/incidencias/999', patron: '/incidencias/:id' })
+
+    expect(await screen.findByRole('heading', { name: 'Incidencia no encontrada' })).toBeInTheDocument()
+  })
+
+  it('un usuario ajeno ve el aviso y no ve los controles de gestión', async () => {
+    iniciarSesionComo(USUARIO) // id 2, la incidencia es del usuario 3
+    simularDetalle()
+    renderizarEnRuta(<DetalleIncidencia />, { ruta: '/incidencias/5', patron: '/incidencias/:id' })
+
+    expect(await screen.findByText(/Solo el creador, el responsable o un administrador/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Iniciar atención' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Eliminar incidencia' })).not.toBeInTheDocument()
+  })
+
+  it('el administrador puede cambiar el estado y ve la opción de eliminar', async () => {
+    iniciarSesionComo(ADMIN)
+    simularDetalle()
+    const actualizar = vi
+      .spyOn(api, 'actualizarIncidencia')
+      .mockResolvedValue({ ...INCIDENCIA, estado: 'en_proceso' })
+    const usuario = userEvent.setup()
+    renderizarEnRuta(<DetalleIncidencia />, { ruta: '/incidencias/5', patron: '/incidencias/:id' })
+
+    expect(await screen.findByRole('button', { name: 'Eliminar incidencia' })).toBeInTheDocument()
+    await usuario.click(screen.getByRole('button', { name: 'Iniciar atención' }))
+
+    expect(actualizar).toHaveBeenCalledWith(5, { estado: 'en_proceso' })
+    expect(await screen.findByText('Estado cambiado a "En proceso"')).toBeInTheDocument()
+  })
+
+  it('una incidencia cerrada solo ofrece reabrir', async () => {
+    iniciarSesionComo({ ...USUARIO, id: 3 }) // creador
+    simularDetalle({ ...INCIDENCIA, estado: 'cerrada', fecha_resolucion: '2026-12-28T12:00:00Z' })
+    renderizarEnRuta(<DetalleIncidencia />, { ruta: '/incidencias/5', patron: '/incidencias/:id' })
+
+    expect(await screen.findByRole('button', { name: 'Reabrir incidencia' })).toBeInTheDocument()
+    expect(screen.getByText(/primero debe reabrirla/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Editar datos' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Asignar a')).not.toBeInTheDocument()
+  })
+
+  it('muestra el error del servidor si la fecha de resolución es inválida (RN5)', async () => {
+    iniciarSesionComo({ ...USUARIO, id: 3 })
+    simularDetalle({ ...INCIDENCIA, estado: 'en_proceso' })
+    vi.spyOn(api, 'actualizarIncidencia').mockRejectedValue(
+      new ErrorApi(422, 'fecha_resolucion_invalida', 'La fecha de resolución no puede ser anterior a la fecha de registro'),
+    )
+    const usuario = userEvent.setup()
+    renderizarEnRuta(<DetalleIncidencia />, { ruta: '/incidencias/5', patron: '/incidencias/:id' })
+
+    await usuario.type(await screen.findByLabelText('Fecha de resolución (opcional)'), '2020-01-01T08:00')
+    await usuario.click(screen.getByRole('button', { name: 'Marcar como resuelta' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('no puede ser anterior')
+    expect(api.actualizarIncidencia).toHaveBeenCalledWith(5, {
+      estado: 'resuelta',
+      fecha_resolucion: expect.stringMatching(/^2020-01-01T/),
+    })
+  })
+})
+
+describe('CP-FE-08 panel de indicadores (RF10)', () => {
+  it('muestra las cifras y los porcentajes de cada barra', async () => {
+    iniciarSesionComo(USUARIO)
+    vi.spyOn(api, 'indicadores').mockResolvedValue({
+      total: 4,
+      por_estado: { pendiente: 2, en_proceso: 0, resuelta: 1, cerrada: 1 },
+      por_prioridad: { baja: 0, media: 4, alta: 0, critica: 0 },
+      sin_asignar: 2,
+      porcentaje_resueltas: 50,
+      tiempo_medio_resolucion_horas: null,
+    })
+    renderizarEnRuta(<Indicadores />, { ruta: '/indicadores', patron: '/indicadores' })
+
+    const total = await screen.findByRole('heading', { name: 'Total de incidencias' })
+    expect(within(total.closest('article')).getByText('4')).toBeInTheDocument()
+    expect(screen.getByText('50 %')).toBeInTheDocument()
+    expect(screen.getByText('Sin datos')).toBeInTheDocument()
+    expect(screen.getAllByText('2 (50 %)').length).toBeGreaterThan(0)
+  })
+})

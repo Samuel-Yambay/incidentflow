@@ -1,0 +1,7 @@
+# Dependencias de desarrollo y pruebas
+-r requirements.txt
+pytest==9.2.0
+pytest-cov==7.1.0
+# Cliente HTTP que usa TestClient (Starlette 1.x pide httpx2 en lugar de httpx)
+httpx2==2.18.3
+ruff==0.17.8

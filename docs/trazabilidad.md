@@ -1,0 +1,190 @@
+# Matriz de trazabilidad de IncidentFlow (RNF07)
+
+Relaciona cada requisito y regla de negocio con sus casos de prueba previstos.
+Las columnas "Resultado obtenido" y "Estado" se llenan solo con ejecuciones reales;
+hasta entonces dicen "Pendiente de ejecución". El detalle completo de cada caso
+(precondiciones, procedimiento paso a paso) se documentará en `docs/casos_prueba.md`.
+
+## 1. Convención de identificadores
+
+| Prefijo | Tipo | Mínimo PDF | Previstos |
+|---|---|---|---|
+| CP-UT | Unitarias | 8 | 14 |
+| CP-IT | Integración | 5 | 9 |
+| CP-ST | Sistema y funcionales | 5 | 9 |
+| CP-NL | Negativas y valores límite | 4 | 8 |
+| CP-OO | Software orientado a objetos | 3 | 5 |
+| CP-PR | Rendimiento (carga y estrés) | Actividad 6 | 2 |
+| CP-DV | Despliegue, monitoreo y automatización | Actividad 7 DevOps | 6 |
+| CP-FE | Frontend: componentes y páginas (Vitest) | Complemento | 10 |
+| **Total** | | **25** | **63** |
+
+## 2. Matriz requisito a casos
+
+| Requisito | Descripción breve | Casos de prueba |
+|---|---|---|
+| RF01 | Registro de usuarios | CP-IT-03, CP-NL-08, CP-ST-01, CP-FE-02, CP-FE-10 |
+| RF02 | Iniciar y cerrar sesión | CP-UT-13, CP-IT-03, CP-IT-04, CP-ST-05, CP-OO-05, CP-FE-04, CP-FE-06 |
+| RF03 | Crear incidencias | CP-UT-01, CP-UT-02, CP-IT-02, CP-NL-02, CP-ST-01, CP-FE-05, CP-FE-10 |
+| RF04 | Consultar incidencias | CP-IT-01, CP-ST-01, CP-ST-03, CP-FE-07, CP-FE-09 |
+| RF05 | Modificar incidencias | CP-IT-07, CP-ST-04, CP-OO-02, CP-FE-07 |
+| RF06 | Asignar responsable | CP-UT-10, CP-IT-07, CP-OO-02 |
+| RF07 | Gestión de estados | CP-UT-04, CP-UT-05, CP-UT-11, CP-OO-01, CP-FE-03 |
+| RF08 | Búsqueda y filtrado | CP-IT-06, CP-FE-09 |
+| RF09 | Historial de cambios | CP-UT-09, CP-IT-02, CP-IT-07, CP-OO-03 |
+| RF10 | Panel de indicadores | CP-UT-08, CP-UT-12, CP-IT-08, CP-ST-06, CP-FE-08 |
+| RN1 | Título obligatorio | CP-NL-01, CP-NL-02, CP-ST-02, CP-FE-01, CP-FE-05 |
+| RN2 | Prioridad válida | CP-UT-03, CP-NL-03, CP-FE-01, CP-FE-05 |
+| RN3 | Cerrada no se modifica sin reabrir | CP-UT-11, CP-NL-04, CP-OO-01, CP-FE-03, CP-FE-07 |
+| RN4 | Asignar solo a usuario registrado | CP-UT-10, CP-NL-05, CP-OO-02 |
+| RN5 | Fecha de resolución no anterior al registro | CP-NL-06, CP-OO-04, CP-FE-07 |
+| RN6 | Solo admin elimina | CP-UT-07, CP-IT-05, CP-NL-07, CP-FE-07 |
+| RNF01 | Disponibilidad | CP-DV-01, CP-DV-02, CP-PR-01 |
+| RNF02 | Rendimiento p95 < 2 s | CP-PR-01, CP-PR-02 |
+| RNF03 | Hash de contraseñas | CP-UT-06, CP-ST-09 |
+| RNF04 | Portabilidad con Docker | CP-IT-09, CP-DV-05 |
+| RNF05 | Mantenibilidad modular | CP-DV-06, CP-OO-01 a CP-OO-05 |
+| RNF06 | Pruebas automáticas en CI | CP-DV-04 |
+| RNF07 | Trazabilidad | Este documento, verificado en cada revisión de sprint |
+| RNF08 | Monitoreo con registros | CP-UT-14, CP-DV-01, CP-DV-02, CP-DV-03 |
+| Compatibilidad web | Actividad 5 V&V | CP-ST-07 |
+| Usabilidad | Actividad 5 V&V | CP-ST-08, CP-FE-05 |
+
+## 3. Casos de prueba previstos
+
+### 3.1 Unitarias (dominio y servicios aislados, pytest)
+
+| ID | Req. | Objetivo | Datos de entrada | Resultado esperado | Resultado obtenido | Estado |
+|---|---|---|---|---|---|---|
+| CP-UT-01 | RF03 | Crear una incidencia válida | título "Falla impresora", prioridad "media" | Estado `pendiente`, fecha de registro asignada | 1 de 1 pruebas automatizadas aprobadas | Aprobado |
+| CP-UT-02 | RF03 | Normalizar el título | título "  Error VPN  " | Título guardado "Error VPN" | 2 de 2 pruebas automatizadas aprobadas | Aprobado |
+| CP-UT-03 | RN2 | Aceptar cada prioridad válida | baja, media, alta, critica | Las cuatro se aceptan | 6 de 6 pruebas automatizadas aprobadas | Aprobado |
+| CP-UT-04 | RF07 | Recorrer transiciones válidas | pendiente, en_proceso, resuelta, cerrada | Cada cambio se aplica | 3 de 3 pruebas automatizadas aprobadas | Aprobado |
+| CP-UT-05 | RF07 | Rechazar transición inválida | pendiente a cerrada | `TransicionInvalidaError` | 5 de 5 pruebas automatizadas aprobadas | Aprobado |
+| CP-UT-06 | RNF03 | Hash de contraseña seguro | clave "ClaveSegura123" | Hash distinto del texto, empieza con `$2b$`, verifica bien y falla con otra clave | 2 de 2 pruebas automatizadas aprobadas | Aprobado |
+| CP-UT-07 | RN6 | Verificar permiso de eliminación por rol | usuario admin y usuario normal | admin True, normal False | 6 de 6 pruebas automatizadas aprobadas | Aprobado |
+| CP-UT-08 | RF10 | Calcular indicadores con datos conocidos | 2 pendientes, 1 resuelta, 1 cerrada | Totales por estado correctos, 50 % resueltas o cerradas | 1 de 1 pruebas automatizadas aprobadas | Aprobado |
+| CP-UT-09 | RF09 | Detectar cambios para historial | prioridad media a alta | Un cambio con campo, anterior y nuevo | 3 de 3 pruebas automatizadas aprobadas | Aprobado |
+| CP-UT-10 | RF06, RN4 | Asignar a usuario existente | responsable con id válido (repositorio simulado) | Responsable actualizado | 1 de 1 pruebas automatizadas aprobadas | Aprobado |
+| CP-UT-11 | RN3 | Reabrir incidencia cerrada | incidencia cerrada, reabrir | Estado `en_proceso`, se permite modificar | 4 de 4 pruebas automatizadas aprobadas | Aprobado |
+| CP-UT-12 | RF10 | Indicadores sin datos | lista vacía | Ceros, sin división por cero | 1 de 1 pruebas automatizadas aprobadas | Aprobado |
+| CP-UT-13 | RF02 | Emitir y validar JWT | token válido, expirado, de otro secreto y sin jti | Válido se acepta; los demás lanzan `TokenInvalidoError` | 4 de 4 pruebas automatizadas aprobadas | Aprobado |
+| CP-UT-14 | RNF08 | Calcular métricas básicas | peticiones con códigos 200, 422 y 503 | Totales, errores 4xx y 5xx, latencia media y p95 correctos | 2 de 2 pruebas automatizadas aprobadas | Aprobado |
+
+### 3.2 Negativas y valores límite (pytest, partición de equivalencia y análisis de valores límite)
+
+| ID | Req. | Objetivo | Datos de entrada | Resultado esperado | Resultado obtenido | Estado |
+|---|---|---|---|---|---|---|
+| CP-NL-01 | RN1 | Rechazar título vacío | "", "   ", ausente | Error de validación (422 en API) | 9 de 9 pruebas automatizadas aprobadas | Aprobado |
+| CP-NL-02 | RN1, RF03 | Límites de longitud del título | 1, 150 y 151 caracteres | 1 y 150 aceptados, 151 rechazado | 8 de 8 pruebas automatizadas aprobadas | Aprobado |
+| CP-NL-03 | RN2 | Rechazar prioridad fuera del dominio | "urgente", "", null | 422 | 10 de 10 pruebas automatizadas aprobadas | Aprobado |
+| CP-NL-04 | RN3 | Modificar incidencia cerrada | PATCH sobre incidencia cerrada | 409, datos sin cambios | 6 de 6 pruebas automatizadas aprobadas | Aprobado |
+| CP-NL-05 | RN4 | Asignar a usuario inexistente | responsable_id 999999 | 404, responsable sin cambios | 1 de 1 pruebas automatizadas aprobadas | Aprobado |
+| CP-NL-06 | RN5 | Límite de fecha de resolución | registro menos 1 s, igual al registro, registro más 1 s | Anterior rechazada; igual y posterior aceptadas | 8 de 8 pruebas automatizadas aprobadas | Aprobado |
+| CP-NL-07 | RN6 | Usuario normal intenta eliminar | DELETE con token de usuario | 403 y la incidencia sigue existiendo | 1 de 1 pruebas automatizadas aprobadas | Aprobado |
+| CP-NL-08 | RF01 | Registro de usuario inválido | email repetido; clave de 7 y de 8 caracteres | Repetido 409; 7 rechazada; 8 aceptada | 9 de 9 pruebas automatizadas aprobadas | Aprobado |
+
+### 3.3 Integración (estrategia ascendente, PostgreSQL real)
+
+| ID | Req. | Interacción | Objetivo | Resultado esperado | Resultado obtenido | Estado |
+|---|---|---|---|---|---|---|
+| CP-IT-01 | RF04 | Backend y BD | El repositorio guarda y recupera una incidencia | Datos idénticos tras leer | 8 de 8 pruebas automatizadas aprobadas | Aprobado |
+| CP-IT-02 | RF03, RF09 | API, lógica y BD | POST crea la incidencia y su entrada de historial en una transacción | 201, fila en `incidencias` e `historial_cambios` | 3 de 3 pruebas automatizadas aprobadas | Aprobado |
+| CP-IT-03 | RF01, RF02 | Autenticación | Registro, login y acceso a ruta protegida | Sin token 401; con token 200 | 7 de 7 pruebas automatizadas aprobadas | Aprobado |
+| CP-IT-04 | RF02 | Autenticación y BD | Logout revoca el token | Mismo token tras logout responde 401 | 2 de 2 pruebas automatizadas aprobadas | Aprobado |
+| CP-IT-05 | RN6 | Autorización | DELETE con usuario y con admin | Usuario 403; admin 204 | 2 de 2 pruebas automatizadas aprobadas | Aprobado |
+| CP-IT-06 | RF08 | API, lógica y BD | Filtros combinados | Solo las incidencias que cumplen todos los filtros | 6 de 6 pruebas automatizadas aprobadas | Aprobado |
+| CP-IT-07 | RF05, RF06, RF09 | API, lógica y BD | Modificar y asignar genera historial | Historial con un registro por campo cambiado | 4 de 4 pruebas automatizadas aprobadas | Aprobado |
+| CP-IT-08 | RF10 | API, lógica y BD | Indicadores sobre datos sembrados | Totales iguales a los datos insertados | 2 de 2 pruebas automatizadas aprobadas | Aprobado |
+| CP-IT-09 | RNF04 | Servicios contenerizados | Frontend Nginx, backend y BD se comunican | `/health` vía Nginx responde 200 con `bd: ok` | `./test.sh sistema`: 200 con `"bd":"ok"` a través de Nginx; además la app React, una ruta de React, 401 sin token, 404 en formato JSON y cabeceras de seguridad (6 de 6 comprobaciones) | Aprobado |
+
+### 3.4 Sistema y aplicaciones web (Playwright y peticiones HTTP sobre el ambiente demo)
+
+| ID | Req. | Aspecto | Objetivo | Resultado esperado | Resultado obtenido | Estado |
+|---|---|---|---|---|---|---|
+| CP-ST-01 | RF01 a RF04 | Funcionalidad | Registrar usuario, iniciar sesión, crear incidencia y verla en el listado | La incidencia aparece en el listado con sus datos | Pendiente de ejecución | Pendiente |
+| CP-ST-02 | RN1 | Formularios | Enviar formulario sin título | Mensaje de error visible y no se crea la incidencia | Pendiente de ejecución | Pendiente |
+| CP-ST-03 | RF04 | Manejo de errores | Abrir una incidencia inexistente | Mensaje "Incidencia no encontrada", API 404 | Pendiente de ejecución | Pendiente |
+| CP-ST-04 | RF05 | Seguridad básica | Modificar incidencia ajena sin permiso | 403 y mensaje de permiso denegado | Pendiente de ejecución | Pendiente |
+| CP-ST-05 | RF02 | Seguridad básica | Cerrar sesión e intentar volver a una ruta protegida | Redirección a login, API 401 | Pendiente de ejecución | Pendiente |
+| CP-ST-06 | RF10 | Funcionalidad | Panel de indicadores coherente con los datos | Valores iguales a los de la API | Pendiente de ejecución | Pendiente |
+| CP-ST-07 | Compatibilidad | Compatibilidad | Ejecutar CP-ST-01 en Chromium y Firefox | Pasa en ambos | Pendiente de ejecución | Pendiente |
+| CP-ST-08 | Usabilidad | Usabilidad | Formularios con etiquetas, navegación con teclado y mensajes claros | Lista de verificación cumplida | Pendiente de ejecución | Pendiente |
+| CP-ST-09 | RNF03 | Seguridad básica | Revisar que respuestas y logs no expongan contraseñas | Ninguna respuesta ni log contiene la clave o el hash | 1 de 1 pruebas automatizadas aprobadas | Aprobado |
+
+### 3.5 Software orientado a objetos (pytest con `unittest.mock`)
+
+| ID | Req. | Clases | Técnica | Objetivo | Resultado obtenido | Estado |
+|---|---|---|---|---|---|---|
+| CP-OO-01 | RF07, RN3 | `Incidencia`, `EstadoIncidencia` | Prueba basada en estados | Cada estado acepta solo sus transiciones válidas y el objeto queda consistente | 21 de 21 pruebas automatizadas aprobadas | Aprobado |
+| CP-OO-02 | RF05, RF06, RN4 | `GestorIncidencias` con repositorios simulados | Interacción entre clases y mocks | El gestor consulta al repositorio de usuarios antes de asignar y guarda una sola vez | 8 de 8 pruebas automatizadas aprobadas | Aprobado |
+| CP-OO-03 | RF09 | `GestorIncidencias`, `RegistroHistorial` | Interacción con mock | Al actualizar se llama a `registrar` con los cambios exactos; sin cambios no se llama | 4 de 4 pruebas automatizadas aprobadas | Aprobado |
+| CP-OO-04 | RN5, RN1, RN2 | Jerarquía `ErrorDominio` | Manejo de excepciones | Cada violación lanza su subclase y el manejador la traduce al código HTTP correcto; los 404 y 405 del framework usan el mismo formato | 24 de 24 pruebas automatizadas aprobadas (incluye la regresión de DEF-006) | Aprobado |
+| CP-OO-05 | RF02 | `ServicioAutenticacion` con hasher y repositorio simulados | Métodos y mocks | Login válido emite token; clave errónea no emite token y no revela el motivo | 7 de 7 pruebas automatizadas aprobadas | Aprobado |
+
+### 3.6 Rendimiento (JMeter 5.6.3)
+
+| ID | Req. | Escenario | Métrica de aceptación | Resultado obtenido | Estado |
+|---|---|---|---|---|---|
+| CP-PR-01 | RNF02, RNF01 | Carga: 20 usuarios concurrentes, 3 min, GET `/api/incidencias` autenticado | p95 < 2 s, errores 0 % | Pendiente de ejecución | Pendiente |
+| CP-PR-02 | RNF02 | Estrés: escalones de 20, 40 y 60 usuarios | Registrar tiempo medio, p95, throughput, % errores e identificar el punto de degradación | Pendiente de ejecución | Pendiente |
+
+### 3.7 Despliegue, monitoreo y automatización
+
+| ID | Req. | Objetivo | Resultado esperado | Resultado obtenido | Estado |
+|---|---|---|---|---|---|
+| CP-DV-01 | RNF01, RNF08 | `/health` refleja el estado real | 200 con BD activa; 503 con BD detenida | 2 de 2 pruebas automatizadas aprobadas | Aprobado |
+| CP-DV-02 | RNF01, RNF08 | Fallo controlado: detener servicio, detectar, restaurar y verificar | Fallo visible en `/health` y logs; recuperación verificada | Pendiente de ejecución | Pendiente |
+| CP-DV-03 | RNF08 | Los errores quedan registrados con `request_id` | Log JSON con nivel ERROR, ruta y traza | 4 de 4 pruebas automatizadas aprobadas | Aprobado |
+| CP-DV-04 | RNF06 | El pipeline ejecuta las pruebas en cada push | Ejecución en GitHub Actions con reporte | Pendiente de ejecución | Pendiente |
+| CP-DV-05 | RNF04 | Despliegue limpio con `docker compose up -d` | Tres servicios `healthy` | `./run.sh prod` y `./run.sh dev`: db, backend y frontend `healthy`, `/health` 200; los datos persisten tras `detener` e `iniciar` | Aprobado |
+| CP-DV-06 | RNF05 | Análisis estático y estructura modular | `ruff`, ESLint, ShellCheck y actionlint sin errores | Ejecución local: ruff, ESLint, ShellCheck y actionlint sin errores ni avisos (ShellCheck encontró DEF-007, ya corregido). Falta la ejecución en GitHub Actions | Pendiente |
+
+### 3.8 Frontend (Vitest, Testing Library y jsdom)
+
+Pruebas de componentes y páginas de React con la API simulada (`vi.spyOn`). Verifican lo que
+ve y hace el usuario: validaciones, mensajes, permisos en la interfaz y navegación. No reemplazan
+las pruebas de sistema (CP-ST), que se ejecutarán con Playwright contra el ambiente demo.
+
+| ID | Req. | Objetivo | Resultado esperado | Resultado obtenido | Estado |
+|---|---|---|---|---|---|
+| CP-FE-01 | RN1, RN2 | Validar la incidencia en el navegador con valores límite | Título vacío o de 151 caracteres rechazado, 1 y 150 aceptados; prioridad fuera de la lista rechazada | 11 de 11 pruebas automatizadas aprobadas | Aprobado |
+| CP-FE-02 | RF01 | Validar el registro en el navegador | Clave de 7 caracteres, de más de 72 bytes, sin confirmar, email mal formado o nombre vacío se rechazan | 7 de 7 pruebas automatizadas aprobadas | Aprobado |
+| CP-FE-03 | RF07, RN3 | Reglas de interfaz iguales a las del backend | Mismas transiciones de estado; permisos de creador, responsable y admin | 8 de 8 pruebas automatizadas aprobadas | Aprobado |
+| CP-FE-04 | RF02 | Cliente HTTP | Envía el token; traduce errores; un 401 con sesión la expira; sin red da mensaje claro | 6 de 6 pruebas automatizadas aprobadas | Aprobado |
+| CP-FE-05 | RN1, RN2 | Formulario de incidencia | Sin título no envía, marca el campo y le da el foco; envía datos limpios | 5 de 5 pruebas automatizadas aprobadas | Aprobado |
+| CP-FE-06 | RF02 | Acceso y cierre de sesión | Ruta protegida redirige al login; login fallido muestra el motivo; logout borra la sesión | 6 de 6 pruebas automatizadas aprobadas (incluye la regresión de DEF-004) | Aprobado |
+| CP-FE-07 | RF04, RF05, RN3, RN5, RN6 | Detalle de incidencia | "Incidencia no encontrada"; usuario ajeno sin controles; cerrada solo permite reabrir; error de RN5 visible; solo admin ve Eliminar | 5 de 5 pruebas automatizadas aprobadas | Aprobado |
+| CP-FE-08 | RF10 | Panel de indicadores | Cifras y porcentajes iguales a los datos | 1 de 1 pruebas automatizadas aprobadas | Aprobado |
+| CP-FE-09 | RF04, RF08 | Listado y filtros | Filtro enviado a la API y guardado en la URL; vuelve a página 1; mensajes de vacío y sin conexión | 4 de 4 pruebas automatizadas aprobadas | Aprobado |
+| CP-FE-10 | RF01, RF03 | Registro y nueva incidencia | Registro inválido no llama al servidor; email duplicado informado; creación lleva al detalle | 4 de 4 pruebas automatizadas aprobadas | Aprobado |
+
+## 4. Cobertura de requisitos
+
+Todos los RF (10), RN (6) y RNF (8) tienen al menos un caso asociado. Ningún caso queda sin requisito.
+
+## 5. Ejecuciones registradas
+
+Cada prueba automatizada lleva la marca `@pytest.mark.caso("CP-XX-NN")`. Al terminar,
+pytest genera `backend/reportes/casos_prueba.md` y `.json` con el estado de cada caso;
+de ahí salen las columnas "Resultado obtenido" y "Estado" de este documento.
+
+| Fecha | Etapa | Comando | Resultado | Cobertura |
+|---|---|---|---|---|
+| 2026-12-28 | 2, backend | `pytest --requiere-bd --cov=app --cov-branch` con PostgreSQL 16 real | 196 aprobadas, 0 fallidas, 0 omitidas; 38 casos aprobados | 98.3 % de líneas y ramas en `app/` |
+| 2026-12-28 | 3, frontend | `npm run test:cobertura` (Vitest 5.1.2, jsdom) | 57 aprobadas, 0 fallidas; 10 casos CP-FE aprobados | 84.5 % de líneas en `src/`; 98.1 % en `src/utilidades` |
+| 2026-12-28 | 4, contenedores | `./test.sh` (todo dentro de Docker: ruff, ESLint, pytest con PostgreSQL 16, Vitest, sistema vía Nginx) | 4 de 4 etapas aprobadas; backend 198 aprobadas; frontend 57 aprobadas; CP-IT-09 y CP-DV-05 aprobados | Backend 98.3 %; frontend 84.5 % |
+
+Casos aún pendientes, por etapa:
+- Etapa 5 (pipeline): CP-DV-04 y CP-DV-06. Todos los pasos del pipeline se simularon en local y pasan;
+  quedan pendientes hasta que el pipeline corra en GitHub Actions (requiere subir el repositorio).
+- Etapa 6 (sistema, rendimiento y fallo controlado): CP-ST-01 a CP-ST-08, CP-PR-01, CP-PR-02, CP-DV-02.
+
+En la etapa 3 también se hizo una revisión exploratoria manual en el navegador, con el backend real
+y PostgreSQL. Se recorrieron el registro, el login correcto y el fallido, la creación, el filtrado,
+todos los estados, RN5 con una fecha anterior, el cierre, la reapertura, la eliminación por el
+administrador, el cierre de sesión y la vista móvil de 375 px. De esa revisión salió DEF-004.
+No sustituye a CP-ST-01 a CP-ST-08: esos casos se automatizarán con Playwright en la etapa 6.
+
+CP-DV-01 ya se verificó a nivel de aplicación (200 con BD activa y 503 con BD caída);
+en la etapa 6 se repetirá con los contenedores. Los defectos encontrados están en `docs/defectos.md`.

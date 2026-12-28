@@ -1,0 +1,290 @@
+# Pipeline CI/CD de IncidentFlow (Actividad 4 DevOps, RNF06).
+#
+# Etapas exigidas por el PDF y dónde se cumplen:
+#   checkout ............................ todos los trabajos (actions/checkout)
+#   instalación de dependencias ......... trabajos 1 y 2 (pip, npm ci) y 3 (imágenes)
+#   análisis estático ................... trabajo 1 (ruff, ESLint, ShellCheck, compose config)
+#   ejecución de pruebas automatizadas .. trabajo 2 (pytest con PostgreSQL 16, Vitest)
+#   construcción de imagen .............. trabajo 3 (setup.sh construye las imágenes)
+#   validación de Docker Compose ........ trabajos 1 y 3
+#   despliegue en ambiente de demo ...... trabajo 3 (run.sh prod)
+#   verificación posterior .............. trabajo 3 (scripts/verificar_despliegue.sh)
+#   reporte de resultados ............... trabajo 4 y resúmenes de cada trabajo
+#   entrega con despliegue controlado ... trabajo 5 (aprobación manual, imágenes en GHCR)
+#
+# Si un trabajo falla, los siguientes no se ejecutan (needs) y el reporte final lo indica.
+# No hay contraseñas en este archivo: la BD de pruebas del CI no usa clave (contenedor
+# efímero) y setup.sh genera secretos aleatorios para el despliegue de demostración.
+
+name: CI/CD IncidentFlow
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un nuevo push a la misma rama cancela la ejecución anterior que siga en curso
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.14"
+  NODE_VERSION: "24"
+
+jobs:
+  analisis-estatico:
+    name: 1. Análisis estático
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v7
+
+      - name: Preparar Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+
+      - name: Instalar dependencias del backend
+        run: pip install -r backend/requirements-dev.txt
+
+      - name: Preparar Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependencias del frontend
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: ruff (errores, estilo y formato del backend)
+        working-directory: backend
+        run: |
+          ruff check . --output-format=github
+          ruff format --check .
+
+      - name: ESLint (frontend)
+        working-directory: frontend
+        run: npm run lint
+
+      - name: ShellCheck (scripts .sh)
+        run: shellcheck -x -S warning setup.sh run.sh test.sh scripts/*.sh backend/docker-entrypoint.sh
+
+      - name: Validar Docker Compose de los tres ambientes
+        run: |
+          for ambiente in dev test prod; do
+            docker compose -f compose.yaml -f "compose.$ambiente.yaml" \
+              --env-file .env.example --profile pruebas config --quiet
+            echo "compose.$ambiente.yaml válido"
+          done
+
+  pruebas:
+    name: 2. Pruebas automatizadas
+    needs: analisis-estatico
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      # PostgreSQL real para las pruebas de integración (estrategia ascendente)
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: incidentflow
+          POSTGRES_DB: incidentflow_pruebas
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U incidentflow -d incidentflow_pruebas"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v7
+
+      - name: Preparar Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+
+      - name: Instalar dependencias del backend
+        run: pip install -r backend/requirements-dev.txt
+
+      - name: Pruebas del backend (unitarias, integración, OO, negativas) con cobertura
+        working-directory: backend
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://incidentflow@localhost:5432/incidentflow_pruebas
+        # fail_under = 80 en pyproject.toml: si la cobertura baja, este paso falla
+        run: >-
+          pytest --requiere-bd --cov=app --cov-branch --cov-report=term
+          --cov-report=xml:reportes/cobertura.xml --cov-report=html:reportes/cobertura_html
+          --junitxml=reportes/junit.xml
+
+      - name: Preparar Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependencias del frontend
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: Pruebas del frontend (Vitest) con cobertura
+        working-directory: frontend
+        run: npm run test:cobertura
+
+      - name: Resumen de casos de prueba y cobertura
+        if: always()
+        run: |
+          {
+            echo "## Pruebas automatizadas"
+            if [ -f backend/reportes/cobertura.xml ]; then
+              tasa=$(grep -o 'line-rate="[0-9.]*"' backend/reportes/cobertura.xml | head -1 | grep -o '[0-9.]*')
+              echo "- Cobertura de líneas del backend: $(awk "BEGIN {printf \"%.1f\", $tasa * 100}") %"
+            fi
+            if [ -f frontend/reportes/cobertura/coverage-summary.json ]; then
+              lineas=$(node -p "require('./frontend/reportes/cobertura/coverage-summary.json').total.lines.pct")
+              echo "- Cobertura de líneas del frontend: $lineas %"
+            fi
+            echo
+            [ -f backend/reportes/casos_prueba.md ] && cat backend/reportes/casos_prueba.md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar reportes de pruebas
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reportes-pruebas
+          path: |
+            backend/reportes/
+            frontend/reportes/
+          retention-days: 30
+
+  construir-desplegar:
+    name: 3. Build, despliegue demo y verificación
+    needs: pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v7
+
+      - name: Preparar variables, validar Compose y construir imágenes (setup.sh)
+        run: bash ./setup.sh
+
+      - name: Desplegar el ambiente de demostración (run.sh prod)
+        run: bash ./run.sh prod
+
+      - name: Verificación posterior al despliegue
+        run: bash scripts/verificar_despliegue.sh http://localhost:8088
+
+      - name: Estado y registros del despliegue
+        if: always()
+        run: |
+          mkdir -p reportes
+          docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.prod ps -a \
+            | tee reportes/despliegue_estado.txt
+          docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.prod logs --no-color \
+            > reportes/despliegue_logs.txt 2>&1 || true
+          {
+            echo "## Despliegue de demostración"
+            echo '```'
+            cat reportes/despliegue_estado.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar registros del despliegue
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: registros-despliegue
+          path: reportes/
+          retention-days: 30
+
+      - name: Detener el ambiente de demostración
+        if: always()
+        run: bash ./run.sh prod detener || true
+
+  reporte:
+    name: 4. Reporte de resultados
+    needs: [analisis-estatico, pruebas, construir-desplegar]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Resumen del pipeline
+        env:
+          ESTATICO: ${{ needs.analisis-estatico.result }}
+          PRUEBAS: ${{ needs.pruebas.result }}
+          DESPLIEGUE: ${{ needs.construir-desplegar.result }}
+        run: |
+          {
+            echo "## Resultado del pipeline"
+            echo
+            echo "| Trabajo | Resultado |"
+            echo "|---|---|"
+            echo "| 1. Análisis estático | $ESTATICO |"
+            echo "| 2. Pruebas automatizadas | $PRUEBAS |"
+            echo "| 3. Build, despliegue demo y verificación | $DESPLIEGUE |"
+            echo
+            echo "Commit: \`${GITHUB_SHA::7}\` en \`${GITHUB_REF_NAME}\`. Reportes en los artefactos de esta ejecución."
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$ESTATICO" != success ] || [ "$PRUEBAS" != success ] || [ "$DESPLIEGUE" != success ]; then
+            echo "::error::El pipeline tiene trabajos fallidos u omitidos"
+            exit 1
+          fi
+          echo "Pipeline completo y correcto"
+
+  # Entrega continua con despliegue final CONTROLADO: solo en la rama main, solo si todo lo
+  # anterior pasó, y solo después de que un responsable lo apruebe en GitHub (el ambiente
+  # "produccion" tiene revisores obligatorios). Publica las imágenes de producción en GHCR
+  # con la etiqueta del commit, listas para desplegar en el servidor final.
+  entrega:
+    name: 5. Entrega controlada (aprobación manual)
+    needs: reporte
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: produccion
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v7
+
+      - name: Construir y publicar imágenes de producción en GHCR
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # GHCR exige nombres en minúsculas
+          dueno="$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          {
+            echo "## Imágenes publicadas"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+          for servicio in backend frontend; do
+            imagen="ghcr.io/$dueno/incidentflow-$servicio"
+            docker build --target prod \
+              --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              -t "$imagen:${GITHUB_SHA::7}" -t "$imagen:latest" "./$servicio"
+            docker push "$imagen:${GITHUB_SHA::7}"
+            docker push "$imagen:latest"
+            echo "- \`$imagen:${GITHUB_SHA::7}\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+          docker logout ghcr.io

@@ -1,0 +1,176 @@
+# IncidentFlow: guía del proyecto
+
+Proyecto integrador de fin de curso (Octavo, Ingeniería de Software) para las asignaturas
+**Desarrollo y Operaciones de Software (DevOps)** y **Verificación y Validación de Software (V&V)**.
+La fuente de verdad es `PROYECTO INTEGRADOR DE FIN DE CURSO.pdf` en la raíz del proyecto.
+
+## Datos del grupo
+
+- Integrantes: [pendiente de completar]
+- Fecha de entrega: [pendiente de completar]
+- Sistema de trabajo: Windows 10 con Docker Desktop
+
+## Reglas de trabajo (obligatorias)
+
+1. Trabajar por etapas. Al terminar cada una: mostrar qué se hizo, cómo comprobarlo y esperar confirmación.
+2. Cumplir todos los RF, RNF, reglas de negocio y criterios "Excelente" de las dos rúbricas.
+3. No inventar resultados, defectos, métricas ni reuniones. Todo sale de ejecuciones reales.
+   En los documentos, lo no ejecutado se marca como "Pendiente de ejecución".
+4. Registrar en `docs/defectos.md` cada error real que aparezca, con los campos del PDF
+   (identificador, descripción, severidad, pasos para reproducir, resultado esperado,
+   resultado obtenido, estado, acción correctiva).
+5. Sin contraseñas en el repositorio. Usar variables de entorno y `.env.example`.
+   Los archivos `.env*` reales están en `.gitignore`.
+6. Scripts `.sh` con finales de línea LF (forzado por `.gitattributes`) y compatibles con Git Bash.
+   Ojo: en este equipo `bash` del PATH es el de WSL (`C:\Windows\system32\bash.exe`);
+   usar Git Bash: `"C:\Program Files\Git\bin\bash.exe"`.
+7. Código claro, con explicación de lo importante para poder defenderlo.
+8. Todo en español y sin guiones largos.
+9. No hacer push a GitHub sin preguntar.
+10. No ejecutar comandos destructivos (`docker volume prune`, `docker system prune`,
+    `docker compose down -v`, `rm -rf`, `git reset --hard`, `git push --force`, `DROP ...`)
+    sin preguntar antes.
+
+## Tecnologías
+
+| Capa | Tecnología |
+|---|---|
+| Backend | Python 3.14, FastAPI, SQLAlchemy 2, Alembic, Pydantic v2 (monolito modular orientado a objetos) |
+| Frontend | React con Vite, servido por Nginx en producción |
+| Base de datos | PostgreSQL 16 |
+| Seguridad | bcrypt para contraseñas, JWT (PyJWT) con lista de tokens revocados para el cierre de sesión |
+| Pruebas | pytest, pytest-cov, Playwright (sistema web), Apache JMeter 5.6.3 (carga y estrés) |
+| Análisis estático | ruff (backend), ESLint (frontend), `docker compose config` |
+| Contenedores | Docker, Docker Compose |
+| CI/CD | GitHub Actions |
+
+## Requisitos (resumen del PDF)
+
+### Funcionales
+| Código | Requisito |
+|---|---|
+| RF01 | Registro de usuarios con información básica |
+| RF02 | Iniciar y cerrar sesión |
+| RF03 | Crear incidencias con título, descripción, prioridad y fecha |
+| RF04 | Visualizar incidencias registradas |
+| RF05 | Modificar información y estado de una incidencia |
+| RF06 | Asignar una incidencia a un usuario responsable |
+| RF07 | Estados: pendiente, en proceso, resuelta, cerrada |
+| RF08 | Buscar por prioridad, responsable o estado |
+| RF09 | Historial de cambios relevantes |
+| RF10 | Panel de indicadores con estadísticas básicas |
+
+### Reglas de negocio
+| Código | Regla |
+|---|---|
+| RN1 | No se registra una incidencia sin título |
+| RN2 | Prioridad: baja, media, alta o crítica |
+| RN3 | Una incidencia cerrada no se modifica sin reabrirla |
+| RN4 | Solo se asigna a un usuario registrado |
+| RN5 | Fecha de resolución no anterior a la fecha de registro |
+| RN6 | Sin permisos administrativos no se eliminan incidencias |
+
+### No funcionales
+| Código | Requisito | Criterio |
+|---|---|---|
+| RNF01 | Disponibilidad | Responde correctamente en la demostración y pruebas |
+| RNF02 | Rendimiento | p95 de consultas < 2 s con 20 usuarios concurrentes durante 3 min |
+| RNF03 | Seguridad | Contraseñas con hash apropiado |
+| RNF04 | Portabilidad | Ejecución mediante contenedores Docker |
+| RNF05 | Mantenibilidad | Módulos o clases con responsabilidades definidas |
+| RNF06 | Automatización | Pruebas automáticas en pipeline CI |
+| RNF07 | Trazabilidad | Requisitos relacionados con casos de prueba |
+| RNF08 | Monitoreo | Registros para identificar errores y eventos |
+
+### Mínimos exigidos por el PDF
+- Casos de prueba documentados: 25 como mínimo (8 unitarias, 5 integración, 5 sistema,
+  4 negativas y valores límite, 3 OO). Cada caso con: identificador, requisito, objetivo,
+  precondiciones, datos de entrada, procedimiento, resultado esperado, resultado obtenido, estado.
+- Cobertura sugerida: 80 % de líneas en la lógica de negocio.
+- JMeter: carga 20 usuarios 3 min sobre el listado; estrés 20, 40, 60 usuarios.
+  Reportar tiempo de respuesta, throughput, % errores y punto de degradación.
+- Scripts: `setup.sh`, `run.sh`, `test.sh` con mensajes, validación de errores, códigos de salida e instrucciones.
+- Tres ambientes: desarrollo, pruebas, producción o demostración.
+- Pipeline: checkout, dependencias, análisis estático, pruebas, build de imagen,
+  validación de compose, despliegue en demo, verificación, reporte.
+- Monitoreo: endpoint `/health`, logs, métricas básicas, recuperación ante fallo controlado.
+- Metodología ágil con roles, backlog, seguimiento y evidencias de reuniones reales.
+- Informe técnico de 15 a 20 páginas con la estructura del PDF (sección 6).
+
+## Herramientas instaladas (verificado el 2026-12-28)
+
+| Herramienta | Estado |
+|---|---|
+| Git 2.56.0 | Instalado. `core.autocrlf` sin configurar (se controla con `.gitattributes`) |
+| Git Bash 5.3.15 | Instalado en `C:\Program Files\Git\bin\bash.exe` |
+| Docker 29.8.2 / Compose v5.6.0 | Instalado, motor Linux activo, 8 CPU, 3.8 GB de RAM asignada |
+| Python 3.14.7 y pip | Instalado |
+| Node 24.19.0 y npm 11.17.0 | Instalado |
+| Java Temurin 25.0.5 | Instalado |
+| JMeter 5.6.3 | Instalado en `C:\herramientas\apache-jmeter-5.6.3`, **no está en el PATH** |
+| GitHub CLI (gh) | No instalado (opcional, útil para revisar el pipeline) |
+
+## Estado de las etapas
+
+| # | Etapa | Estado |
+|---|---|---|
+| 1 | Requisitos, arquitectura y backlog | Aprobada |
+| 2 | Backend con pruebas unitarias, de integración y OO | Aprobada. 196 pruebas aprobadas, 98.3 % de cobertura, 3 defectos reales cerrados |
+| 3 | Frontend | Aprobada. 57 pruebas Vitest aprobadas, 84.5 % de líneas, ESLint sin avisos, DEF-004 cerrado |
+| 4 | Docker, tres ambientes y scripts | Aprobada. `./test.sh` 4 de 4 etapas aprobadas, dev y prod `healthy`, DEF-005 y DEF-006 cerrados |
+| 5 | Pipeline CI/CD | Workflow listo y validado (actionlint, ShellCheck, pasos simulados en local). Falta: primer commit, subir a GitHub y ejecución real (CP-DV-04, CP-DV-06). DEF-007 cerrado |
+| 6 | Pruebas de sistema, JMeter, monitoreo y fallo controlado | Pendiente |
+| 7 | Documentación de evidencias para el informe | Pendiente |
+
+## Notas del entorno local
+
+- Otro proyecto del usuario ("bosque") ocupa los puertos **5433** y **8080**. No tocar esos contenedores.
+  IncidentFlow usa 5434 para la BD de pruebas local y usará 8088 para el frontend.
+- BD de pruebas local: contenedor `incidentflow-bd-pruebas` (PostgreSQL 16, puerto 5434).
+  Su URL está en `backend/.env.pruebas` (ignorado por git).
+- Backend local: `backend/.venv` con Python 3.14. Ejecutar la API con
+  `uvicorn app.main:crear_app --factory`.
+- Starlette 1.x pide `httpx2` para `TestClient` (no `httpx`).
+- Correos de prueba: usar `@example.com`; `email-validator` rechaza `.test` (DEF-001).
+
+## Convenciones del backend
+
+- Capas por módulo: `dominio.py` (reglas, sin FastAPI ni BD), `servicio.py` (casos de uso,
+  dependencias por constructor), `repositorio.py` (SQLAlchemy), `modelos.py`, `esquemas.py`, `rutas.py`.
+- Errores de dominio en `app/nucleo/errores.py`; el manejador global los traduce a HTTP.
+- Cada prueba lleva `@pytest.mark.caso("CP-XX-NN")`; pytest genera `backend/reportes/casos_prueba.md`.
+- Tablas nuevas: agregar migración Alembic en `backend/migraciones/versions/`.
+
+## Docker y scripts
+
+- `compose.yaml` + `compose.{dev,test,prod}.yaml` con `--env-file .env.{dev,test,prod}`; proyectos
+  `incidentflow-dev`, `incidentflow-test`, `incidentflow-prod`. Puertos: dev 5173, 8000 y 5435;
+  test 8089; prod 8088. Usar siempre `./run.sh` y `./test.sh` (arman el comando completo).
+- `scripts/comun.sh` define `MSYS_NO_PATHCONV=1`: no pasar rutas `/tmp` a programas de Windows (DEF-005).
+- `./run.sh AMB detener` hace `down` SIN `-v`. Volúmenes con datos: `incidentflow-dev_datos-dev`,
+  `incidentflow-prod_datos-prod`.
+- Backend en producción: un proceso de Uvicorn por contenedor (métricas en memoria).
+
+## Git y CI
+
+- Repositorio git local en `main` (creado en la etapa 5). `.gitattributes` fuerza LF en todo.
+- Workflow `.github/workflows/ci-cd.yml`: 5 trabajos; el 5 (entrega a GHCR) exige el ambiente
+  `produccion` con revisores en GitHub. Validar cambios con actionlint y ShellCheck (imágenes
+  `rhysd/actionlint` y `koalaman/shellcheck:stable`).
+
+## Convenciones del frontend
+
+- `src/api/cliente.js` es el único punto que habla con el backend (`ErrorApi` con estado y código).
+- `src/utilidades/dominio.js` repite las reglas del backend para validar antes de enviar.
+- `useDatos(cargar, clave)`: carga datos y recarga cuando cambia la clave (texto, no arreglo).
+- Pruebas Vitest junto al código (`*.test.js[x]`), agrupadas con `describe('CP-FE-NN ...')`.
+- Desarrollo local: `backend/.env.local` (ignorado) apunta a la BD `incidentflow_dev` del contenedor
+  5434; `.claude/launch.json` arranca backend (8000) y Vite (5173).
+
+## Documentos clave
+
+- `docs/arquitectura.md`: arquitectura, decisiones y estructura de carpetas.
+- `docs/backlog.md`: metodología Scrum, roles, historias y sprints.
+- `docs/trazabilidad.md`: matriz requisito a caso de prueba.
+- `docs/plan_pruebas.md`: plan de V&V (objetivos, alcance, niveles, criterios, riesgos).
+- `docs/defectos.md`: registro de defectos reales.
