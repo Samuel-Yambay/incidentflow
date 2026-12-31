@@ -1,8 +1,8 @@
 """Demostración de que el pipeline bloquea un cambio con una prueba fallida (CP-DV-04).
 
-Esta prueba espera un estado inicial EQUIVOCADO a propósito: una incidencia nueva queda
-"pendiente" (RF07), no "en proceso". No es un defecto del sistema; sirve para comprobar
-que el pull request queda en rojo y no se puede dar por bueno.
+En el primer commit de la rama, esta prueba esperaba a propósito un estado inicial
+equivocado ("en proceso") y el pull request #5 quedó en rojo. Ahora espera el estado
+correcto: una incidencia nueva queda "pendiente" (RF07). No fue un defecto del sistema.
 """
 
 import pytest
@@ -14,8 +14,7 @@ pytestmark = pytest.mark.unitaria
 
 
 @pytest.mark.caso("CP-DV-04")
-def test_demo_incidencia_nueva_con_expectativa_equivocada():
-    inc = Incidencia.crear("Demostración", "Prueba fallida a propósito", "media", 1, FECHA_BASE)
+def test_demo_incidencia_nueva_queda_pendiente():
+    inc = Incidencia.crear("Demostración", "Prueba de bloqueo del pipeline", "media", 1, FECHA_BASE)
 
-    # Expectativa equivocada a propósito: el estado correcto es PENDIENTE.
-    assert inc.estado is EstadoIncidencia.EN_PROCESO
+    assert inc.estado is EstadoIncidencia.PENDIENTE
