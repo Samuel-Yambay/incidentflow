@@ -1,0 +1,9 @@
+# Fecha: 2026-12-31 18:45:04 -0500
+# Comando: docker images --filter reference=incidentflow-prod-* --filter reference=postgres:16-alpine
+
+IMAGE                               ID             DISK USAGE   CONTENT SIZE   EXTRA
+incidentflow-prod-backend:latest    55104d152a1e        307MB         72.3MB        
+incidentflow-prod-frontend:latest   e585c9d3541c        102MB         28.6MB        
+postgres:16-alpine                  e7642ac3e515        435MB          120MB   U    
+
+# Código de salida: 0

@@ -1,0 +1,9 @@
+# Fecha: 2026-12-31 18:45:28 -0500
+# Comando: docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.prod ps
+
+NAME                           IMAGE                        COMMAND                  SERVICE    CREATED          STATUS                    PORTS
+incidentflow-prod-backend-1    incidentflow-prod-backend    "./docker-entrypoint…"   backend    19 seconds ago   Up 12 seconds (healthy)   8000/tcp
+incidentflow-prod-db-1         postgres:16-alpine           "docker-entrypoint.s…"   db         19 seconds ago   Up 18 seconds (healthy)   5432/tcp
+incidentflow-prod-frontend-1   incidentflow-prod-frontend   "/docker-entrypoint.…"   frontend   19 seconds ago   Up 6 seconds (healthy)    0.0.0.0:8088->80/tcp, [::]:8088->80/tcp
+
+# Código de salida: 0

@@ -1,0 +1,38 @@
+# Fecha: 2026-12-31 18:45:30 -0500
+# Comando: docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.prod logs --no-color --tail 15
+
+backend-1   | [entrypoint] Aplicando migraciones de base de datos...
+frontend-1  | 2026/12/31 23:45:23 [notice] 1#1: nginx/1.30.9
+backend-1   | [entrypoint] Migraciones al día. Iniciando: uvicorn app.main:crear_app --factory --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips * --no-server-header
+backend-1   | INFO:     Started server process [1]
+backend-1   | INFO:     Waiting for application startup.
+backend-1   | {"fecha": "2026-12-31T23:45:20.178401+00:00", "nivel": "INFO", "logger": "incidentflow.app", "mensaje": "Aplicación iniciada", "request_id": "-", "evento": "inicio"}
+backend-1   | INFO:     Application startup complete.
+backend-1   | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+backend-1   | {"fecha": "2026-12-31T23:45:22.379857+00:00", "nivel": "INFO", "logger": "incidentflow.app", "mensaje": "Petición atendida", "request_id": "a7a408f471c6465fb2a0b9c787b87fb4", "evento": "peticion", "metodo": "GET", "ruta": "/health", "codigo": 200, "duracion_ms": 5.87, "usuario_id": null}
+backend-1   | {"fecha": "2026-12-31T23:45:29.924674+00:00", "nivel": "INFO", "logger": "incidentflow.app", "mensaje": "Petición atendida", "request_id": "ab26d85a4255b073393fc5a346f7fefd", "evento": "peticion", "metodo": "GET", "ruta": "/health", "codigo": 200, "duracion_ms": 3.24, "usuario_id": null}
+db-1        | 
+db-1        | PostgreSQL Database directory appears to contain a database; Skipping initialization
+db-1        | 
+frontend-1  | 2026/12/31 23:45:23 [notice] 1#1: built by gcc 15.2.0 (Alpine 15.2.0) 
+frontend-1  | 2026/12/31 23:45:23 [notice] 1#1: OS: Linux 6.18.40.1-microsoft-standard-WSL2
+frontend-1  | 2026/12/31 23:45:23 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 1048576:1048576
+frontend-1  | 2026/12/31 23:45:23 [notice] 1#1: start worker processes
+frontend-1  | 2026/12/31 23:45:23 [notice] 1#1: start worker process 29
+frontend-1  | 2026/12/31 23:45:23 [notice] 1#1: start worker process 30
+frontend-1  | 2026/12/31 23:45:23 [notice] 1#1: start worker process 31
+frontend-1  | 2026/12/31 23:45:23 [notice] 1#1: start worker process 32
+db-1        | 2026-12-31 23:45:11.107 UTC [1] LOG:  starting PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+db-1        | 2026-12-31 23:45:11.107 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+frontend-1  | 2026/12/31 23:45:23 [notice] 1#1: start worker process 33
+frontend-1  | 2026/12/31 23:45:23 [notice] 1#1: start worker process 34
+frontend-1  | 2026/12/31 23:45:23 [notice] 1#1: start worker process 35
+frontend-1  | 2026/12/31 23:45:23 [notice] 1#1: start worker process 36
+db-1        | 2026-12-31 23:45:11.107 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+db-1        | 2026-12-31 23:45:11.112 UTC [1] LOG:  listening on Unix socket "/run/postgresql/.s.PGSQL.5432"
+db-1        | 2026-12-31 23:45:11.120 UTC [28] LOG:  database system was shut down at 2026-12-31 23:45:08 UTC
+db-1        | 2026-12-31 23:45:11.131 UTC [1] LOG:  database system is ready to accept connections
+frontend-1  | 127.0.0.1 - - [31/Dec/2026:23:45:28 +0000] "GET / HTTP/1.1" 200 556 "-" "Wget" "-"
+frontend-1  | 172.21.0.1 - - [31/Dec/2026:23:45:29 +0000] "GET /health HTTP/1.1" 200 88 "-" "curl/8.22.0" "-"
+
+# Código de salida: 0

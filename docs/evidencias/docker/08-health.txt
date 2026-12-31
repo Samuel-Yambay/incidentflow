@@ -1,0 +1,7 @@
+# Fecha: 2026-12-31 18:45:29 -0500
+# Comando: curl -s -w \nHTTP %{http_code}\n http://localhost:8088/health
+
+{"estado":"ok","bd":"ok","version":"1.0.0","entorno":"produccion","tiempo_activo_s":9.8}
+HTTP 200
+
+# Código de salida: 0

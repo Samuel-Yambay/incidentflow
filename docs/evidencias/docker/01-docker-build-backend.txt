@@ -1,0 +1,59 @@
+# Fecha: 2026-12-31 18:45:00 -0500
+# Comando: docker build --progress=plain --target prod -t incidentflow-prod-backend ./backend
+
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 2.40kB 0.0s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/python:3.14-slim
+#2 DONE 0.3s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 227B done
+#3 DONE 0.0s
+
+#4 [base 1/8] FROM docker.io/library/python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
+#4 resolve docker.io/library/python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 6.22kB 0.0s done
+#5 DONE 0.0s
+
+#6 [base 5/8] COPY alembic.ini docker-entrypoint.sh ./
+#6 CACHED
+
+#7 [base 6/8] COPY migraciones ./migraciones
+#7 CACHED
+
+#8 [base 7/8] COPY app ./app
+#8 CACHED
+
+#9 [base 8/8] RUN chmod +x docker-entrypoint.sh
+#9 CACHED
+
+#10 [base 2/8] WORKDIR /app
+#10 CACHED
+
+#11 [base 3/8] COPY requirements.txt .
+#11 CACHED
+
+#12 [base 4/8] RUN pip install -r requirements.txt
+#12 CACHED
+
+#13 [prod 1/1] RUN useradd --create-home --uid 10001 incidentflow
+#13 CACHED
+
+#14 exporting to image
+#14 exporting layers done
+#14 exporting manifest sha256:ecfc3c2a12fdc4d5b7cf6d6887f52f20e3d33c2276628310f367ee4c803735e7 0.0s done
+#14 exporting config sha256:fd5b894eaad99eb8a9d787f8eb8c30e8fd08548e24a2760d6270d30db86c347d 0.0s done
+#14 exporting attestation manifest sha256:63d1ad648ff01eb35442db78f0d80be2a59dc591317f9ab500b3b2f86bb643ab 0.1s done
+#14 exporting manifest list sha256:55104d152a1ee161466c2c294cb4cda0caad478232a7adc3d450e46c36eeecf6 0.1s done
+#14 naming to docker.io/library/incidentflow-prod-backend:latest done
+#14 unpacking to docker.io/library/incidentflow-prod-backend:latest 0.0s done
+#14 DONE 0.3s
+
+# Código de salida: 0
