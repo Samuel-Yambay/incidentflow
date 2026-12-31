@@ -3,7 +3,8 @@
 Relaciona cada requisito y regla de negocio con sus casos de prueba previstos.
 Las columnas "Resultado obtenido" y "Estado" se llenan solo con ejecuciones reales;
 hasta entonces dicen "Pendiente de ejecución". El detalle completo de cada caso
-(precondiciones, procedimiento paso a paso) se documentará en `docs/casos_prueba.md`.
+(precondiciones, datos de entrada, procedimiento paso a paso) está en `docs/casos_prueba_sistema.md`
+para los casos de sistema; los demás casos documentan su procedimiento en el código de cada prueba.
 
 ## 1. Convención de identificadores
 
@@ -11,20 +12,20 @@ hasta entonces dicen "Pendiente de ejecución". El detalle completo de cada caso
 |---|---|---|---|
 | CP-UT | Unitarias | 8 | 14 |
 | CP-IT | Integración | 5 | 9 |
-| CP-ST | Sistema y funcionales | 5 | 9 |
+| CP-ST | Sistema y funcionales | 5 | 12 |
 | CP-NL | Negativas y valores límite | 4 | 8 |
 | CP-OO | Software orientado a objetos | 3 | 5 |
 | CP-PR | Rendimiento (carga y estrés) | Actividad 6 | 2 |
 | CP-DV | Despliegue, monitoreo y automatización | Actividad 7 DevOps | 6 |
 | CP-FE | Frontend: componentes y páginas (Vitest) | Complemento | 10 |
-| **Total** | | **25** | **63** |
+| **Total** | | **25** | **66** |
 
 ## 2. Matriz requisito a casos
 
 | Requisito | Descripción breve | Casos de prueba |
 |---|---|---|
-| RF01 | Registro de usuarios | CP-IT-03, CP-NL-08, CP-ST-01, CP-FE-02, CP-FE-10 |
-| RF02 | Iniciar y cerrar sesión | CP-UT-13, CP-IT-03, CP-IT-04, CP-ST-05, CP-OO-05, CP-FE-04, CP-FE-06 |
+| RF01 | Registro de usuarios | CP-IT-03, CP-NL-08, CP-ST-01, CP-ST-10, CP-FE-02, CP-FE-10 |
+| RF02 | Iniciar y cerrar sesión | CP-UT-13, CP-IT-03, CP-IT-04, CP-ST-05, CP-ST-10, CP-OO-05, CP-FE-04, CP-FE-06 |
 | RF03 | Crear incidencias | CP-UT-01, CP-UT-02, CP-IT-02, CP-NL-02, CP-ST-01, CP-FE-05, CP-FE-10 |
 | RF04 | Consultar incidencias | CP-IT-01, CP-ST-01, CP-ST-03, CP-FE-07, CP-FE-09 |
 | RF05 | Modificar incidencias | CP-IT-07, CP-ST-04, CP-OO-02, CP-FE-07 |
@@ -47,8 +48,11 @@ hasta entonces dicen "Pendiente de ejecución". El detalle completo de cada caso
 | RNF06 | Pruebas automáticas en CI | CP-DV-04 |
 | RNF07 | Trazabilidad | Este documento, verificado en cada revisión de sprint |
 | RNF08 | Monitoreo con registros | CP-UT-14, CP-DV-01, CP-DV-02, CP-DV-03 |
-| Compatibilidad web | Actividad 5 V&V | CP-ST-07 |
-| Usabilidad | Actividad 5 V&V | CP-ST-08, CP-FE-05 |
+| Compatibilidad web | Actividad 5 V&V | CP-ST-07 y toda la suite CP-ST en Chromium, Firefox, WebKit y celular |
+| Usabilidad | Actividad 5 V&V | CP-ST-08, CP-ST-10, CP-FE-05 |
+| Seguridad básica | Actividad 5 V&V | CP-ST-04, CP-ST-05, CP-ST-09, CP-ST-11 |
+| Manejo de errores | Actividad 5 V&V | CP-ST-03, CP-ST-12 |
+| Ejemplos 1 a 5 de la Actividad 5 | Actividad 5 V&V | Ejemplo 1: CP-ST-01; 2: CP-ST-02; 3: CP-ST-03; 4: CP-ST-04; 5: CP-ST-10 |
 
 ## 3. Casos de prueba previstos
 
@@ -98,19 +102,25 @@ hasta entonces dicen "Pendiente de ejecución". El detalle completo de cada caso
 | CP-IT-08 | RF10 | API, lógica y BD | Indicadores sobre datos sembrados | Totales iguales a los datos insertados | 2 de 2 pruebas automatizadas aprobadas | Aprobado |
 | CP-IT-09 | RNF04 | Servicios contenerizados | Frontend Nginx, backend y BD se comunican | `/health` vía Nginx responde 200 con `bd: ok` | `./test.sh sistema`: 200 con `"bd":"ok"` a través de Nginx; además la app React, una ruta de React, 401 sin token, 404 en formato JSON y cabeceras de seguridad (6 de 6 comprobaciones) | Aprobado |
 
-### 3.4 Sistema y aplicaciones web (Playwright y peticiones HTTP sobre el ambiente demo)
+### 3.4 Sistema y aplicaciones web (Playwright sobre el ambiente test en contenedores)
+
+Ejecución: `./test.sh web` (Playwright 1.66.1 en la imagen oficial, ambiente test), en cuatro proyectos: Chromium, Firefox, WebKit y celular (Pixel 7).
+Resultado por navegador y capturas en `docs/evidencias/pruebas_sistema/`; detalle de cada caso en `docs/casos_prueba_sistema.md`.
 
 | ID | Req. | Aspecto | Objetivo | Resultado esperado | Resultado obtenido | Estado |
 |---|---|---|---|---|---|---|
-| CP-ST-01 | RF01 a RF04 | Funcionalidad | Registrar usuario, iniciar sesión, crear incidencia y verla en el listado | La incidencia aparece en el listado con sus datos | Pendiente de ejecución | Pendiente |
-| CP-ST-02 | RN1 | Formularios | Enviar formulario sin título | Mensaje de error visible y no se crea la incidencia | Pendiente de ejecución | Pendiente |
-| CP-ST-03 | RF04 | Manejo de errores | Abrir una incidencia inexistente | Mensaje "Incidencia no encontrada", API 404 | Pendiente de ejecución | Pendiente |
-| CP-ST-04 | RF05 | Seguridad básica | Modificar incidencia ajena sin permiso | 403 y mensaje de permiso denegado | Pendiente de ejecución | Pendiente |
-| CP-ST-05 | RF02 | Seguridad básica | Cerrar sesión e intentar volver a una ruta protegida | Redirección a login, API 401 | Pendiente de ejecución | Pendiente |
-| CP-ST-06 | RF10 | Funcionalidad | Panel de indicadores coherente con los datos | Valores iguales a los de la API | Pendiente de ejecución | Pendiente |
-| CP-ST-07 | Compatibilidad | Compatibilidad | Ejecutar CP-ST-01 en Chromium y Firefox | Pasa en ambos | Pendiente de ejecución | Pendiente |
-| CP-ST-08 | Usabilidad | Usabilidad | Formularios con etiquetas, navegación con teclado y mensajes claros | Lista de verificación cumplida | Pendiente de ejecución | Pendiente |
+| CP-ST-01 | RF01 a RF04 | Funcionalidad | Registrar usuario, iniciar sesión, crear incidencia y verla en el listado | La incidencia aparece en el listado con sus datos | Aprobada en Chromium, Firefox, WebKit y celular (4 de 4). Registro, login, alta con prioridad Alta, mensaje de confirmación, detalle y fila en el listado | Aprobado |
+| CP-ST-02 | RN1 | Formularios | Enviar formulario sin título | Mensaje de error visible y no se crea la incidencia | Aprobada en Chromium, Firefox, WebKit y celular (4 de 4). Mensaje "El título es obligatorio" con `aria-invalid`; la API responde 422 y el total no cambia | Aprobado |
+| CP-ST-03 | RF04 | Manejo de errores | Abrir una incidencia inexistente | Mensaje "Incidencia no encontrada", API 404 | Aprobada en Chromium, Firefox, WebKit y celular (4 de 4). API 404 con `error`; la interfaz muestra "Incidencia no encontrada" y un enlace al listado; una ruta inexistente muestra "Página no encontrada" | Aprobado |
+| CP-ST-04 | RF05 | Seguridad básica | Modificar incidencia ajena sin permiso | 403 y mensaje de permiso denegado | Aprobada en Chromium, Firefox, WebKit y celular (4 de 4). La interfaz muestra el aviso y oculta Editar y Eliminar; la API responde 403 a PATCH y a DELETE y el título no cambia | Aprobado |
+| CP-ST-05 | RF02 | Seguridad básica | Cerrar sesión e intentar volver a una ruta protegida | Redirección a login, API 401 | Aprobada en Chromium, Firefox, WebKit y celular (4 de 4); 40 de 40 en 10 repeticiones por proyecto. Tras cerrar sesión redirige al login, el token anterior recibe 401 y al volver a entrar llega a la página pedida (encontró DEF-010) | Aprobado |
+| CP-ST-06 | RF10 | Funcionalidad | Panel de indicadores coherente con los datos | Valores iguales a los de la API | Aprobada en Chromium, Firefox, WebKit y celular (4 de 4). Total, porcentaje de resueltas, sin responsable y tiempo medio iguales a `/api/indicadores` | Aprobado |
+| CP-ST-07 | Compatibilidad | Compatibilidad | Ejecutar toda la suite en Chromium, Firefox, WebKit y celular; sin desplazamiento horizontal y con la navegación visible | Pasa en los cuatro | 44 de 44 ejecuciones aprobadas (11 casos por 4 proyectos); sin desborde horizontal en listado, nueva incidencia e indicadores | Aprobado |
+| CP-ST-08 | Usabilidad | Usabilidad | Formularios con etiquetas, navegación con teclado y mensajes claros | Lista de verificación cumplida | Aprobada en Chromium, Firefox, WebKit y celular (4 de 4). Etiquetas asociadas, orden de Tab, enlace "Saltar al contenido", alta solo con teclado y axe-core (WCAG 2.1 A y AA) sin infracciones graves en 6 pantallas (encontró DEF-011) | Aprobado |
 | CP-ST-09 | RNF03 | Seguridad básica | Revisar que respuestas y logs no expongan contraseñas | Ninguna respuesta ni log contiene la clave o el hash | 1 de 1 pruebas automatizadas aprobadas | Aprobado |
+| CP-ST-10 | RF01, RF02, RN1 | Formularios (ejemplo 5) | Validación de registro, login e incidencia | Errores junto al campo, sin envío al servidor cuando los datos no son válidos, mensajes del servidor visibles | Aprobada en Chromium, Firefox, WebKit y celular (4 de 4). Registro vacío (3 errores), email inválido, contraseña corta, confirmación distinta, email repetido, login vacío e incorrecto, título de 151 caracteres y prioridad vacía | Aprobado |
+| CP-ST-11 | Seguridad básica | Seguridad básica | Texto con HTML o script en título y descripción | Se muestra como texto y no se ejecuta; cabecera `nosniff` | Aprobada en Chromium, Firefox, WebKit y celular (4 de 4) | Aprobado |
+| CP-ST-12 | Manejo de errores | Manejo de errores | La API no responde (red cortada en el navegador, sin detener contenedores) | Mensaje "No se pudo conectar con el servidor" y recuperación al volver la red | Aprobada en Chromium, Firefox, WebKit y celular (4 de 4) | Aprobado |
 
 ### 3.5 Software orientado a objetos (pytest con `unittest.mock`)
 
@@ -144,7 +154,7 @@ hasta entonces dicen "Pendiente de ejecución". El detalle completo de cada caso
 
 Pruebas de componentes y páginas de React con la API simulada (`vi.spyOn`). Verifican lo que
 ve y hace el usuario: validaciones, mensajes, permisos en la interfaz y navegación. No reemplazan
-las pruebas de sistema (CP-ST), que se ejecutarán con Playwright contra el ambiente demo.
+las pruebas de sistema (CP-ST), que se ejecutan con Playwright contra el ambiente test (sección 3.4).
 
 | ID | Req. | Objetivo | Resultado esperado | Resultado obtenido | Estado |
 |---|---|---|---|---|---|
@@ -153,10 +163,10 @@ las pruebas de sistema (CP-ST), que se ejecutarán con Playwright contra el ambi
 | CP-FE-03 | RF07, RN3 | Reglas de interfaz iguales a las del backend | Mismas transiciones de estado; permisos de creador, responsable y admin | 8 de 8 pruebas automatizadas aprobadas | Aprobado |
 | CP-FE-04 | RF02 | Cliente HTTP | Envía el token; traduce errores; un 401 con sesión la expira; sin red da mensaje claro | 6 de 6 pruebas automatizadas aprobadas | Aprobado |
 | CP-FE-05 | RN1, RN2 | Formulario de incidencia | Sin título no envía, marca el campo y le da el foco; envía datos limpios | 5 de 5 pruebas automatizadas aprobadas | Aprobado |
-| CP-FE-06 | RF02 | Acceso y cierre de sesión | Ruta protegida redirige al login; login fallido muestra el motivo; logout borra la sesión | 6 de 6 pruebas automatizadas aprobadas (incluye la regresión de DEF-004) | Aprobado |
-| CP-FE-07 | RF04, RF05, RN3, RN5, RN6 | Detalle de incidencia | "Incidencia no encontrada"; usuario ajeno sin controles; cerrada solo permite reabrir; error de RN5 visible; solo admin ve Eliminar | 5 de 5 pruebas automatizadas aprobadas | Aprobado |
+| CP-FE-06 | RF02 | Acceso y cierre de sesión | Ruta protegida redirige al login; login fallido muestra el motivo; logout borra la sesión | 8 de 8 pruebas automatizadas aprobadas (incluye las regresiones de DEF-004 y DEF-010) | Aprobado |
+| CP-FE-07 | RF04, RF05, RN3, RN5, RN6 | Detalle de incidencia | "Incidencia no encontrada"; usuario ajeno sin controles; cerrada solo permite reabrir; error de RN5 visible; solo admin ve Eliminar | 6 de 6 pruebas automatizadas aprobadas (incluye la regresión de DEF-011) | Aprobado |
 | CP-FE-08 | RF10 | Panel de indicadores | Cifras y porcentajes iguales a los datos | 1 de 1 pruebas automatizadas aprobadas | Aprobado |
-| CP-FE-09 | RF04, RF08 | Listado y filtros | Filtro enviado a la API y guardado en la URL; vuelve a página 1; mensajes de vacío y sin conexión | 4 de 4 pruebas automatizadas aprobadas | Aprobado |
+| CP-FE-09 | RF04, RF08 | Listado y filtros | Filtro enviado a la API y guardado en la URL; vuelve a página 1; mensajes de vacío y sin conexión | 5 de 5 pruebas automatizadas aprobadas (incluye la regresión de DEF-011) | Aprobado |
 | CP-FE-10 | RF01, RF03 | Registro y nueva incidencia | Registro inválido no llama al servidor; email duplicado informado; creación lleva al detalle | 4 de 4 pruebas automatizadas aprobadas | Aprobado |
 
 ## 4. Cobertura de requisitos
@@ -178,6 +188,7 @@ de ahí salen las columnas "Resultado obtenido" y "Estado" de este documento.
 | 2026-12-31 | 5, demostración de bloqueo (no es un defecto) | Pull request #5, rama `demo/pipeline-bloquea-prueba-fallida`, commit `af0e3c6` con una prueba que espera `EN_PROCESO` en una incidencia nueva; ejecución https://github.com/Samuel-Yambay/incidentflow/actions/runs/52298379223 | Trabajo 1 aprobado; trabajo 2 en rojo en el paso de pruebas del backend; trabajos 3 y 5 omitidos; trabajo 4 en rojo ("El pipeline tiene trabajos fallidos u omitidos"); fusión bloqueada por la regla "proteger-main" | No aplica |
 | 2026-12-31 | 5, corrección de la demostración | Mismo pull request #5, commit `4e7eeab`: la prueba espera `PENDIENTE` | Ejecución https://github.com/Samuel-Yambay/incidentflow/actions/runs/53024270541: trabajos 1 a 4 en `success`, trabajo 5 omitido; la regla "proteger-main" desbloqueó la fusión. No se fusiona; se cerró sin fusionar el 2026-12-31 a las 19:25:34 UTC (comprobado en la API pública: `state: closed`, `merged: false`); la rama `demo/pipeline-bloquea-prueba-fallida` se conserva como evidencia | No aplica |
 | 2026-12-28 | 5, guía del equipo | Clon limpio de `main` (`796ef3f`) en una carpeta temporal siguiendo `docs/guia_equipo.md` | `setup.sh` 0; `run.sh prod`, `run.sh dev` y `run.sh test` `healthy`; login del administrador con `ADMIN_CLAVE` 200; `./test.sh` 4 de 4 etapas aprobadas (198 y 57 pruebas) | Backend 98.3 %; frontend 84.45 % |
+| 2026-12-31 | 6, pruebas de sistema web | `./test.sh` completo con la etapa nueva `web` (Playwright 1.66.1 en `mcr.microsoft.com/playwright:v1.66.1-noble`, red interna del ambiente test) | 5 de 5 etapas aprobadas; backend 198 aprobadas; frontend 61 aprobadas; Playwright 44 de 44 (11 casos CP-ST por Chromium, Firefox, WebKit y celular); CP-ST-05 40 de 40 en 10 repeticiones por proyecto. Se encontraron y cerraron DEF-010 y DEF-011. Evidencia en `docs/evidencias/pruebas_sistema/` | Backend 98.3 %; frontend 84.5 % |
 
 **Cifra de cobertura del backend.** Todos los documentos usan **98.3 %**: es el total de coverage.py
 con `branch = true`, que combina líneas y ramas ((972 + 127) / (980 + 138) en la ejecución de la
@@ -194,14 +205,13 @@ rama e impide el force push (comprobado con la API pública de reglas del reposi
 figura en `docs/defectos.md`.
 
 Casos aún pendientes, por etapa:
-- Etapa 5 (pipeline): llevar esta documentación a `main` por pull request.
-- Etapa 6 (sistema, rendimiento y fallo controlado): CP-ST-01 a CP-ST-08, CP-PR-01, CP-PR-02, CP-DV-02.
+- Etapa 6, parte 2 (rendimiento y fallo controlado): CP-PR-01, CP-PR-02 y CP-DV-02.
 
 En la etapa 3 también se hizo una revisión exploratoria manual en el navegador, con el backend real
 y PostgreSQL. Se recorrieron el registro, el login correcto y el fallido, la creación, el filtrado,
 todos los estados, RN5 con una fecha anterior, el cierre, la reapertura, la eliminación por el
 administrador, el cierre de sesión y la vista móvil de 375 px. De esa revisión salió DEF-004.
-No sustituye a CP-ST-01 a CP-ST-08: esos casos se automatizarán con Playwright en la etapa 6.
+No sustituye a los casos CP-ST, que desde la etapa 6 están automatizados con Playwright.
 
 CP-DV-01 ya se verificó a nivel de aplicación (200 con BD activa y 503 con BD caída);
 en la etapa 6 se repetirá con los contenedores. Los defectos encontrados están en `docs/defectos.md`.

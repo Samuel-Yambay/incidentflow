@@ -1,0 +1,14 @@
+{
+  "name": "incidentflow-e2e",
+  "private": true,
+  "description": "Pruebas de sistema web de IncidentFlow con Playwright (etapa 6, Actividad 5 V&V)",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "reporte": "playwright show-report reportes/html"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1"
+  }
+}

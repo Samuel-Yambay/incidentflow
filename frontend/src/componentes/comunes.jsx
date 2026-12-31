@@ -34,6 +34,19 @@ export function Campo({ id, etiqueta, error, ayuda, children }) {
   )
 }
 
+/**
+ * Contenedor de tabla con desplazamiento horizontal (pantallas angostas).
+ * DEF-011: tabIndex=0 permite enfocarlo y desplazarlo con las flechas del teclado, y
+ * role="region" con un nombre le dice al lector de pantalla qué contiene (WCAG 2.1.1).
+ */
+export function ContenedorTabla({ etiqueta, children }) {
+  return (
+    <div className="tabla-contenedor" role="region" aria-label={etiqueta} tabIndex={0}>
+      {children}
+    </div>
+  )
+}
+
 export function InsigniaEstado({ estado }) {
   return <span className={`insignia estado-${estado}`}>{etiquetaEstado(estado)}</span>
 }

@@ -9,21 +9,20 @@ Windows desde cero, cómo trabajar con git y qué falta. Última actualización:
 |---|---|---|---|
 | 1 | Requisitos, arquitectura y backlog | Aprobada | `docs/arquitectura.md`, `docs/backlog.md`, `docs/trazabilidad.md` |
 | 2 | Backend con pruebas | Aprobada | 198 pruebas pytest aprobadas, 98.3 % de cobertura (líneas y ramas) |
-| 3 | Frontend React | Aprobada | 57 pruebas Vitest aprobadas, 84.5 % de líneas |
-| 4 | Docker, tres ambientes y scripts | Aprobada | `./test.sh` con 4 de 4 etapas aprobadas; dev y prod `healthy` |
-| 5 | Pipeline CI/CD | En curso | 5 de 5 trabajos en verde en `main` (https://github.com/Samuel-Yambay/incidentflow/actions/runs/52295737689); imágenes en GHCR. Bloqueo demostrado con el pull request #5: en rojo con la prueba fallida y en verde tras corregirla |
-| 6 | Pruebas de sistema, JMeter, monitoreo y fallo controlado | Pendiente | |
+| 3 | Frontend React | Aprobada | 61 pruebas Vitest aprobadas, 84.5 % de líneas |
+| 4 | Docker, tres ambientes y scripts | Aprobada | `./test.sh` aprobado; dev y prod `healthy` |
+| 5 | Pipeline CI/CD | Aprobada | 5 de 5 trabajos en verde en `main` (https://github.com/Samuel-Yambay/incidentflow/actions/runs/53025883833); bloqueo demostrado con el pull request #5 |
+| 6 | Pruebas de sistema, JMeter, monitoreo y fallo controlado | En curso | Parte 1 hecha: Playwright 44 de 44 (11 casos CP-ST en Chromium, Firefox, WebKit y celular). Falta la parte 2: JMeter y fallo controlado |
 | 7 | Evidencias para el informe | Pendiente | |
 
-**Punto exacto donde quedamos:** el pipeline está en verde en `main` (merge `796ef3f` del pull
-request #4) y esta guía se probó desde un clon limpio. La demostración de bloqueo está hecha: el pull
-request #5 (https://github.com/Samuel-Yambay/incidentflow/pull/5) con una prueba fallida a propósito quedó en rojo y GitHub impidió fusionarlo. Tras
-corregir la prueba en la misma rama, el pipeline volvió a verde (https://github.com/Samuel-Yambay/incidentflow/actions/runs/53024270541) y la fusión se
-desbloqueó. El #5 se cerró sin fusionar, porque era solo una demostración; su rama
-`demo/pipeline-bloquea-prueba-fallida` se conserva como evidencia. Falta llevar esta documentación
-a `main` por pull request y cerrar la etapa 5. La etapa 6 todavía no empieza.
+**Punto exacto donde quedamos:** la etapa 5 está cerrada (pull request #6 en `main`). La parte 1
+de la etapa 6 está en la rama `etapa6/pruebas-sistema`: las pruebas de sistema con Playwright
+(`e2e/`), su script `scripts/pruebas_sistema.sh`, la etapa `web` de `./test.sh` y sus pasos en el
+trabajo 3 del pipeline. `./test.sh` completo aprobó sus 5 etapas. Esas pruebas encontraron dos
+defectos reales, DEF-010 y DEF-011, ya corregidos con su prueba de regresión. Falta fusionar esa
+rama por pull request y luego la parte 2 (JMeter y fallo controlado).
 
-Defectos reales registrados: 9, todos cerrados; DEF-008 como mitigado, porque su causa no se demostró
+Defectos reales registrados: 11, todos cerrados; DEF-008 como mitigado, porque su causa no se demostró
 (ver `docs/defectos.md`).
 
 ## 2. Mapa del repositorio
@@ -33,9 +32,10 @@ Defectos reales registrados: 9, todos cerrados; DEF-008 como mitigado, porque su
 | `backend/app/` | API FastAPI. Cada módulo tiene `dominio.py` (reglas), `servicio.py` (casos de uso), `repositorio.py` (BD), `rutas.py` (HTTP) |
 | `backend/tests/` | Pruebas: `unitarias/`, `negativas/`, `oo/`, `integracion/` |
 | `frontend/src/` | Interfaz React: `api/` (cliente HTTP), `paginas/`, `componentes/`, `utilidades/` |
+| `e2e/` | Pruebas de sistema con Playwright: `pruebas/*.spec.js`, configuración y `resumen.js` |
 | `compose*.yaml` | Servicios Docker y ajustes de cada ambiente |
 | `setup.sh`, `run.sh`, `test.sh` | Scripts de preparación, ejecución y pruebas |
-| `scripts/` | Funciones comunes y verificación del despliegue |
+| `scripts/` | Funciones comunes, verificación del despliegue y pruebas de sistema (`pruebas_sistema.sh`) |
 | `.github/workflows/ci-cd.yml` | Pipeline CI/CD |
 | `docs/` | Arquitectura, backlog, trazabilidad, plan de pruebas, defectos y esta guía |
 | `CLAUDE.md` | Resumen técnico del proyecto y reglas de trabajo |
@@ -120,12 +120,35 @@ Cambie `.env.prod` por `.env.dev` o `.env.test` según el ambiente.
 Todo dentro de Docker, igual que el pipeline:
 
 ```bash
-./test.sh                     # análisis estático, backend, frontend y sistema
-./test.sh backend             # solo una etapa: estatico | backend | frontend | sistema
+./test.sh                     # análisis estático, backend, frontend, sistema y web
+./test.sh backend             # solo una etapa: estatico | backend | frontend | sistema | web
 ```
 
 Resultado en pantalla y en `reportes/resumen_pruebas.md`. Detalle en `backend/reportes/`
-(cobertura HTML, JUnit, resultado por caso de prueba) y `frontend/reportes/`.
+(cobertura HTML, JUnit, resultado por caso de prueba), `frontend/reportes/` y `e2e/reportes/`.
+
+### Pruebas de sistema web (Playwright)
+
+La etapa `web` ejecuta los casos CP-ST en Chromium, Firefox, WebKit y una vista de celular
+(Pixel 7), contra el ambiente test. Corre dentro de la imagen oficial
+`mcr.microsoft.com/playwright:v1.66.1-noble` (unos 3.7 GB la primera vez), así que no hace falta
+instalar navegadores en Windows. Con el ambiente test ya levantado se puede usar el script directo y
+pasarle argumentos de Playwright:
+
+```bash
+./run.sh test
+scripts/pruebas_sistema.sh                              # los cuatro navegadores
+scripts/pruebas_sistema.sh --project=firefox            # uno solo
+scripts/pruebas_sistema.sh pruebas/seguridad.spec.js    # un archivo
+```
+
+- Reporte HTML: `e2e/reportes/html/index.html`. Capturas: `e2e/reportes/capturas/<navegador>/`.
+  Las capturas tapan los campos de contraseña.
+- Las pruebas crean sus propios usuarios con correo `@example.com` y una clave aleatoria; nunca usan
+  la cuenta de administrador.
+- Para guardar evidencia: `cd e2e && node resumen.js ../docs/evidencias/pruebas_sistema/resultado.md`
+  y copie las capturas que necesite a `docs/evidencias/pruebas_sistema/`.
+- Detalle de cada caso: `docs/casos_prueba_sistema.md`.
 
 Sin Docker (más rápido mientras programa), ver las secciones "sin Docker" del `README.md`.
 
@@ -133,6 +156,7 @@ Reglas para las pruebas nuevas:
 
 - Backend: marque cada prueba con `@pytest.mark.caso("CP-XX-NN")` y agréguela a `docs/trazabilidad.md`.
 - Frontend: agrupe con `describe('CP-FE-NN ...')`.
+- Sistema: empiece el nombre de la prueba con `CP-ST-NN` y use `evidencia()` de `e2e/pruebas/apoyo.js` para las capturas.
 - La cobertura mínima es 80 %; si baja, las pruebas y el pipeline fallan.
 
 ## 7. Trabajar con ramas, commits y pull requests
@@ -191,6 +215,8 @@ Convenciones:
 | El ambiente no queda `healthy` (código 4 o 5) | Error al iniciar el backend o la BD | `./run.sh prod logs backend` y lea el último error |
 | La API no acepta la clave de la BD tras cambiar el `.env` | El volumen guarda la BD creada con la clave anterior | Vuelva a poner la clave anterior. Borrar el volumen elimina los datos: consúltelo con el equipo antes |
 | Todo va muy lento | Varios ambientes encendidos a la vez | Apague los que no use con `./run.sh AMBIENTE detener` |
+| `No existe la red incidentflow-test_default` (código 5) al correr Playwright | El ambiente test no está levantado | `./run.sh test` y repita |
+| Playwright local en Windows: Firefox no abre (`spawn UNKNOWN`) | Visto en el equipo de desarrollo, causa no determinada | Use `scripts/pruebas_sistema.sh`, que corre los navegadores en Linux dentro de Docker |
 
 Ver qué programa usa un puerto (PowerShell):
 
@@ -201,15 +227,15 @@ docker ps --format "table {{.Names}}\t{{.Ports}}"
 
 ## 9. Tareas pendientes para repartir
 
-| Tarea | Etapa | Rol sugerido |
+| Tarea | Etapa | Responsable |
 |---|---|---|
-| Completar integrantes, roles y fecha de entrega en `docs/backlog.md` y `CLAUDE.md` | Todas | Scrum Master |
-| Registrar las reuniones reales (planificación, revisión, retrospectiva) en `docs/seguimiento.md` | Todas | Scrum Master |
-| Crear el tablero en GitHub Projects con las historias y tareas del backlog | Todas | Product Owner |
-| Dejar capturas del pipeline en verde y de la demostración de bloqueo como evidencia | 5 | DevOps |
-| Pruebas de sistema con Playwright en Chromium y Firefox (CP-ST-01 a CP-ST-08) | 6 | QA y frontend |
-| Plan JMeter: carga de 20 usuarios por 3 minutos y estrés con 20, 40 y 60 (CP-PR-01, CP-PR-02) | 6 | QA |
-| Demostración de fallo controlado y recuperación (CP-DV-02) | 6 | DevOps |
-| Validación funcional con escenarios de usuario | 6 | Product Owner y QA |
-| Informe técnico de 15 a 20 páginas, capturas y guion de defensa | 7 | Todos |
-| Decidir las actualizaciones de Dependabot (Python 3.15, Node 26, Nginx 1.31) después de la entrega | Después de la 7 | DevOps |
+| Registrar las reuniones reales (planificación, revisión, retrospectiva) en `docs/seguimiento.md` (TT17) | Todas | Bryan Caguana (Scrum Master) |
+| Crear el tablero en GitHub Projects con las historias y tareas del backlog | Todas | Jonathan Lizano (Product Owner) |
+| Revisar las historias de usuario "En revisión" del backlog | Todas | Jonathan Lizano (Product Owner) |
+| Revisar y ejecutar en su equipo las pruebas de sistema con Playwright (TT11) | 6 | Evelin Parra |
+| Plan JMeter: carga de 20 usuarios por 3 minutos y estrés con 20, 40 y 60 (CP-PR-01, CP-PR-02, TT12) | 6 | Walter Reyes |
+| Demostración de fallo controlado y recuperación (CP-DV-02, TT13) | 6 | Samuel Yambay |
+| Validación funcional con escenarios de usuario (TT14) | 6 | Evelin Parra y Jonathan Lizano |
+| Capturas del pipeline en verde y de la demostración de bloqueo como evidencia | 7 | Samuel Yambay |
+| Informe técnico de 15 a 20 páginas, evidencias y guion de defensa (TT15) | 7 | Jonathan Lizano, con aportes de todos |
+| Decidir las actualizaciones de Dependabot (Python 3.15, Node 26, Nginx 1.31) | Después de la 7 | Samuel Yambay |

@@ -6,8 +6,11 @@ La fuente de verdad es `PROYECTO INTEGRADOR DE FIN DE CURSO.pdf` en la raíz del
 
 ## Datos del grupo
 
-- Integrantes: [pendiente de completar]
-- Fecha de entrega: [pendiente de completar]
+- Integrantes y roles: Samuel Yambay (líder técnico y DevOps), Bryan Caguana (Scrum Master),
+  Walter Reyes (pruebas de rendimiento), Evelin Parra (pruebas de sistema),
+  Jonathan Lizano (Product Owner y documentación).
+- Fecha de entrega: no definida; los sprints no llevan fechas estimadas.
+- No atribuir a ningún integrante trabajo ya hecho ni inventar reuniones: el backlog asigna solo tareas pendientes.
 - Sistema de trabajo: Windows 10 con Docker Desktop
 
 ## Reglas de trabajo (obligatorias)
@@ -118,8 +121,8 @@ La fuente de verdad es `PROYECTO INTEGRADOR DE FIN DE CURSO.pdf` en la raíz del
 | 2 | Backend con pruebas unitarias, de integración y OO | Aprobada. 196 pruebas aprobadas, 98.3 % de cobertura (líneas y ramas), 3 defectos reales cerrados |
 | 3 | Frontend | Aprobada. 57 pruebas Vitest aprobadas, 84.5 % de líneas, ESLint sin avisos, DEF-004 cerrado |
 | 4 | Docker, tres ambientes y scripts | Aprobada. `./test.sh` 4 de 4 etapas aprobadas, dev y prod `healthy`, DEF-005 y DEF-006 cerrados |
-| 5 | Pipeline CI/CD | En curso. 5 de 5 trabajos en verde en `main` (merge `796ef3f`, https://github.com/Samuel-Yambay/incidentflow/actions/runs/52295737689); CP-DV-04 y CP-DV-06 aprobados; guía probada en clon limpio; DEF-007, DEF-008 (mitigado) y DEF-009 cerrados. Bloqueo demostrado con el PR #5 en rojo (prueba fallida a propósito, no es defecto); prueba corregida en `4e7eeab` y PR #5 en verde (https://github.com/Samuel-Yambay/incidentflow/actions/runs/53024270541); el #5 se cerró sin fusionar y su rama `demo/pipeline-bloquea-prueba-fallida` se conserva como evidencia. Falta: llevar la documentación a `main` por PR y borrar las ramas de respaldo |
-| 6 | Pruebas de sistema, JMeter, monitoreo y fallo controlado | Pendiente |
+| 5 | Pipeline CI/CD | Aprobada y cerrada. PR #6 en `main` (`84000c8`), 5 de 5 trabajos en verde (https://github.com/Samuel-Yambay/incidentflow/actions/runs/53025883833). Bloqueo demostrado con el PR #5 (cerrado sin fusionar; rama `demo/pipeline-bloquea-prueba-fallida` conservada como evidencia). DEF-007 a DEF-009 cerrados |
+| 6 | Pruebas de sistema, JMeter, monitoreo y fallo controlado | En curso. Parte 1 (Playwright) en la rama `etapa6/pruebas-sistema`: 11 casos CP-ST, 44 de 44 en Chromium, Firefox, WebKit y celular; `./test.sh` 5 de 5 etapas; DEF-010 y DEF-011 cerrados. Parte 2 pendiente: JMeter (CP-PR-01, CP-PR-02) y fallo controlado (CP-DV-02) |
 | 7 | Documentación de evidencias para el informe | Pendiente |
 
 ## Notas del entorno local
@@ -158,13 +161,27 @@ La fuente de verdad es `PROYECTO INTEGRADOR DE FIN DE CURSO.pdf` en la raíz del
   atribución de Claude (ni en commits ni en pull requests).
 - Todo cambio a `main` entra por pull request (desde 2026-12-31). Regla de GitHub "proteger-main": exige
   los trabajos 1 a 4 para fusionar, impide borrar `main` y bloquea el force push.
-- Ramas locales de respaldo `respaldo/main` y `respaldo/fix-publicacion-ghcr`: conservar hasta cerrar
-  la etapa 5 y no subirlas.
+- Ramas locales de respaldo `respaldo/main` y `respaldo/fix-publicacion-ghcr`: no subirlas. La etapa 5 ya
+  se cerró; borrarlas solo cuando el usuario lo autorice.
 - Cobertura del backend: usar 98.3 % (líneas y ramas, la que compara `fail_under`); 99.2 % es solo líneas.
 - Un segundo clon en el mismo equipo comparte volúmenes: usar `COMPOSE_PROJECT_NAME` distinto.
 - Workflow `.github/workflows/ci-cd.yml`: 5 trabajos; el 5 (entrega a GHCR) exige el ambiente
   `produccion` con revisores en GitHub. Validar cambios con actionlint y ShellCheck (imágenes
   `rhysd/actionlint` y `koalaman/shellcheck:stable`).
+
+## Pruebas de sistema (Playwright)
+
+- Carpeta `e2e/` (Playwright 1.66.1 y @axe-core/playwright). Casos en `e2e/pruebas/*.spec.js`, nombre de
+  cada prueba empieza con `CP-ST-NN`; detalle en `docs/casos_prueba_sistema.md`.
+- Ejecutar con `scripts/pruebas_sistema.sh` (o `./test.sh web`): corre en la imagen
+  `mcr.microsoft.com/playwright:v1.66.1-noble` dentro de la red `incidentflow-test_default`, URL `http://frontend`.
+  En este equipo Firefox de Playwright no arranca en Windows (`spawn UNKNOWN`, causa no determinada; no se
+  tocó ninguna configuración de seguridad): por eso se usa siempre la imagen de Linux.
+- `workers: 1` porque CP-ST-06 compara totales globales. Usuarios propios por prueba con `@example.com`
+  y clave aleatoria; nunca la cuenta de administrador. Las capturas enmascaran los campos de contraseña.
+- Reportes en `e2e/reportes/` (ignorado). Evidencia elegida en `docs/evidencias/pruebas_sistema/`
+  (`node e2e/resumen.js <salida>` genera la tabla por navegador).
+- En el pipeline van como pasos dentro del trabajo 3; no renombrar los trabajos 1 a 5 (regla proteger-main).
 
 ## Convenciones del frontend
 

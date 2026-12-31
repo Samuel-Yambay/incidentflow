@@ -2,10 +2,12 @@
 # test.sh: ejecuta el análisis estático y las pruebas automáticas en el ambiente de pruebas.
 #
 # Uso:   ./test.sh [ETAPA...] [--mantener]
-#   ETAPA       estatico | backend | frontend | sistema   (por defecto: todas, en ese orden)
+#   ETAPA       estatico | backend | frontend | sistema | web   (por defecto: todas, en ese orden)
+#               web: pruebas de sistema con Playwright (Chromium, Firefox, WebKit y celular)
 #   --mantener  deja el ambiente de pruebas encendido al terminar (para revisarlo a mano)
 #
-# Reportes: backend/reportes/ (pytest, cobertura, casos), frontend/reportes/ (Vitest)
+# Reportes: backend/reportes/ (pytest, cobertura, casos), frontend/reportes/ (Vitest),
+#           e2e/reportes/ (Playwright: HTML, JUnit y capturas)
 #           y reportes/resumen_pruebas.md con el resultado de cada etapa.
 # Salida: 0 todo aprobado, 1 uso, 2 Docker no disponible, 3 falta .env.test,
 #         4 no se pudo construir o iniciar, 6 alguna etapa falló
@@ -20,13 +22,13 @@ ETAPAS=()
 MANTENER=0
 for argumento in "$@"; do
     case "$argumento" in
-        estatico|backend|frontend|sistema) ETAPAS+=("$argumento") ;;
+        estatico|backend|frontend|sistema|web) ETAPAS+=("$argumento") ;;
         --mantener) MANTENER=1 ;;
         -h|--ayuda) ayuda; exit 0 ;;
         *) error "Argumento desconocido: $argumento"; ayuda; exit 1 ;;
     esac
 done
-[ ${#ETAPAS[@]} -gt 0 ] || ETAPAS=(estatico backend frontend sistema)
+[ ${#ETAPAS[@]} -gt 0 ] || ETAPAS=(estatico backend frontend sistema web)
 
 verificar_docker
 requerir_env test
@@ -74,6 +76,12 @@ etapa_sistema() {
     dc test ps
     # Las comprobaciones HTTP (CP-IT-09 y otras) son las mismas que usa el pipeline
     bash "$RAIZ/scripts/verificar_despliegue.sh" "$URL"
+}
+
+etapa_web() {
+    info "Pruebas de sistema web (Playwright) contra el ambiente test..."
+    dc test up -d --build --wait --wait-timeout 240 db backend frontend || { dc test logs --tail 40; return 4; }
+    bash "$RAIZ/scripts/pruebas_sistema.sh"
 }
 
 # --- Ejecución ---------------------------------------------------------------

@@ -49,6 +49,14 @@ describe('CP-FE-09 listado, búsqueda y filtros (RF04, RF08)', () => {
     expect(screen.getByText('Página 1 de 3 (25 en total)')).toBeInTheDocument()
   })
 
+  it('regresión DEF-011: la tabla del listado se puede enfocar y desplazar con el teclado', async () => {
+    vi.spyOn(api, 'listarIncidencias').mockResolvedValue(PAGINA)
+    renderizarEnRuta(<ListaIncidencias />, { ruta: '/incidencias', patron: '/incidencias' })
+
+    const region = await screen.findByRole('region', { name: 'Listado de incidencias' })
+    expect(region).toHaveAttribute('tabindex', '0')
+  })
+
   it('al elegir un filtro consulta la API con él y lo guarda en la URL', async () => {
     const listar = vi.spyOn(api, 'listarIncidencias').mockResolvedValue(PAGINA)
     const usuario = userEvent.setup()
