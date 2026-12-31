@@ -98,6 +98,40 @@ describe('CP-FE-06 acceso y sesión (RF02)', () => {
     expect(JSON.parse(sessionStorage.getItem('incidentflow.sesion')).token).toBe('t')
   })
 
+  it('regresión DEF-010: tras el login vuelve a la página protegida que se pidió', async () => {
+    vi.spyOn(api, 'iniciarSesion').mockResolvedValue({ token_acceso: 't', usuario: USUARIO })
+    const usuario = userEvent.setup()
+    renderizarEnRuta(<Login />, {
+      ruta: { pathname: '/login', state: { desde: '/indicadores' } },
+      patron: '/login',
+      extras: [
+        ['/incidencias', <p key="i">Listado</p>],
+        ['/indicadores', <p key="p">Panel</p>],
+      ],
+    })
+
+    await usuario.type(screen.getByLabelText('Email'), 'ana@example.com')
+    await usuario.type(screen.getByLabelText('Contraseña'), 'ClaveSegura1')
+    await usuario.click(screen.getByRole('button', { name: 'Iniciar sesión' }))
+
+    expect(await screen.findByText('Panel')).toBeInTheDocument()
+    expect(screen.queryByText('Listado')).not.toBeInTheDocument()
+  })
+
+  it('regresión DEF-010: con sesión ya iniciada, el login respeta la página pedida', () => {
+    iniciarSesionComo(USUARIO)
+    renderizarEnRuta(<Login />, {
+      ruta: { pathname: '/login', state: { desde: '/indicadores' } },
+      patron: '/login',
+      extras: [
+        ['/incidencias', <p key="i">Listado</p>],
+        ['/indicadores', <p key="p">Panel</p>],
+      ],
+    })
+
+    expect(screen.getByText('Panel')).toBeInTheDocument()
+  })
+
   it('campos vacíos no llaman al servidor', async () => {
     const espia = vi.spyOn(api, 'iniciarSesion')
     const usuario = userEvent.setup()
@@ -147,6 +181,16 @@ describe('CP-FE-07 detalle de incidencia: permisos y errores (RF04, RF05, RN3, R
 
     expect(actualizar).toHaveBeenCalledWith(5, { estado: 'en_proceso' })
     expect(await screen.findByText('Estado cambiado a "En proceso"')).toBeInTheDocument()
+  })
+
+  it('regresión DEF-011: la tabla del historial se puede enfocar y desplazar con el teclado', async () => {
+    iniciarSesionComo(USUARIO)
+    simularDetalle()
+    renderizarEnRuta(<DetalleIncidencia />, { ruta: '/incidencias/5', patron: '/incidencias/:id' })
+
+    const region = await screen.findByRole('region', { name: 'Historial de cambios' })
+    expect(region).toHaveAttribute('tabindex', '0')
+    expect(within(region).getByRole('table')).toBeInTheDocument()
   })
 
   it('una incidencia cerrada solo ofrece reabrir', async () => {

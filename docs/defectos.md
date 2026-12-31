@@ -17,6 +17,8 @@ agregó una defensa y se verificó, pero la causa no se demostró.
 | DEF-007 | Carrera de `grep -q` en tuberías con `pipefail` (falsos fallos intermitentes) | Media | Scripts (salud y verificación) | Cerrado | 2026-12-28 |
 | DEF-008 | Rechazo intermitente de GHCR (`denied`) al publicar; causa no demostrada | Media | Pipeline, entrega controlada | Cerrado (mitigado) | 2026-12-28 |
 | DEF-009 | El resumen decía "Imágenes publicadas" aunque la publicación fallara | Media | Pipeline, reporte | Cerrado | 2026-12-28 |
+| DEF-010 | Tras iniciar sesión, a veces no se volvía a la página protegida que se había pedido | Media | Frontend, pantalla de login (RF02) | Cerrado | 2026-12-31 |
+| DEF-011 | Las tablas con desplazamiento horizontal no se podían enfocar ni desplazar con el teclado | Media | Frontend, accesibilidad (usabilidad) | Cerrado | 2026-12-31 |
 
 ## Detalle
 
@@ -170,3 +172,30 @@ fallo y paso no ejecutado).
 **Verificación:** en la ejecución https://github.com/Samuel-Yambay/incidentflow/actions/runs/52295737689 (merge `796ef3f`), el paso de publicación terminó en
 `success` y el paso aparte "Resumen de la entrega" escribió "Imágenes publicadas" después de él.
 El caso de fallo se verificó en local; en GitHub no ha vuelto a fallar la publicación.
+
+### DEF-010: tras iniciar sesión, a veces no se volvía a la página protegida pedida
+
+| Campo | Valor |
+|---|---|
+| Descripción | Un usuario sin sesión que abre una ruta protegida (por ejemplo `/indicadores`) es enviado al login. Después de iniciar sesión debería volver a esa página, pero a veces terminaba en `/incidencias`. El resultado variaba entre ejecuciones. |
+| Severidad | Media: no bloquea el uso, pero el comportamiento es inconsistente y obliga a navegar de nuevo. |
+| Pasos para reproducir | 1. `./run.sh test`. 2. Sin sesión, abrir `http://localhost:8089/indicadores`: redirige al login. 3. Iniciar sesión con un usuario válido. |
+| Resultado esperado | El usuario llega a `/indicadores`. |
+| Resultado obtenido | En CP-ST-05 (Playwright) llegó a `/incidencias` en 3 de 4 proyectos en una corrida y pasó en otra. Repetida 5 veces en Chromium y 5 en WebKit: 4 fallos de 10. |
+| Estado | Cerrado |
+| Causa | Condición de carrera en `Login` (`frontend/src/paginas/Acceso.jsx`). Al guardar la sesión, el componente se vuelve a dibujar ya autenticado y ejecuta `<Navigate to="/incidencias">`, que compite con `navegar(desde)` del envío del formulario. Según qué ocurría primero, el usuario terminaba en un sitio u otro. |
+| Acción correctiva | Un solo destino para los dos caminos: `const destino = ubicacion.state?.desde ?? '/incidencias'`, usado por `<Navigate>` y por `navegar`. Pruebas de regresión en Vitest (CP-FE-06): "tras el login vuelve a la página protegida que se pidió" y "con sesión ya iniciada, el login respeta la página pedida". |
+| Verificación | Sin la corrección, las 2 pruebas de regresión fallan. Con la corrección pasan, junto con las 61 de Vitest, y CP-ST-05 aprueba 40 de 40 repeticiones (10 por proyecto) y la suite completa de Playwright 44 de 44. |
+
+### DEF-011: las tablas con desplazamiento horizontal no se podían usar con el teclado
+
+| Campo | Valor |
+|---|---|
+| Descripción | En pantallas angostas, el listado de incidencias y el historial de cambios quedan dentro de un contenedor con desplazamiento horizontal (`.tabla-contenedor`). Ese contenedor no podía recibir el foco, así que quien usa teclado no podía desplazarlo para ver las columnas ocultas (WCAG 2.1.1, teclado). |
+| Severidad | Media: barrera de accesibilidad para usuarios de teclado en celulares y ventanas angostas. |
+| Pasos para reproducir | 1. `./run.sh test`. 2. Abrir el detalle de una incidencia en un ancho de celular (412 px). 3. Recorrer la página con Tab: el foco nunca llega a la tabla del historial y no se puede desplazar. |
+| Resultado esperado | El contenedor de la tabla recibe el foco y se desplaza con las flechas, con un nombre para el lector de pantalla. |
+| Resultado obtenido | CP-ST-08 (Playwright con axe-core, proyecto "celular") informó la regla `scrollable-region-focusable`, impacto "serious", en `.tabla-contenedor`. |
+| Estado | Cerrado |
+| Acción correctiva | Componente común `ContenedorTabla` (`frontend/src/componentes/comunes.jsx`) con `tabIndex={0}`, `role="region"` y `aria-label`, usado en el listado ("Listado de incidencias") y en el historial ("Historial de cambios"), y contorno visible al enfocarlo. Pruebas de regresión en Vitest: CP-FE-07 (historial) y CP-FE-09 (listado). |
+| Verificación | Sin la corrección, las 2 pruebas de regresión fallan. Con la corrección pasan, y CP-ST-08 aprueba en los cuatro proyectos (Chromium, Firefox, WebKit y celular). |

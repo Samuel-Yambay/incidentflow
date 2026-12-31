@@ -4,7 +4,7 @@
 
 **Justificación**
 
-- El proyecto tiene una fecha de entrega fija y entregables por fases (requisitos, backend,
+- El proyecto tiene entregables por fases (requisitos, backend,
   frontend, contenedores, CI/CD, pruebas, informe). Scrum organiza ese trabajo en **sprints
   con un objetivo claro**, lo que encaja con las 7 etapas definidas.
 - Scrum define **roles y ceremonias explícitas** (planificación, reunión diaria, revisión,
@@ -19,26 +19,23 @@ En revisión, Hecho) enlazado a issues del repositorio, para que cada historia q
 
 ## 2. Roles
 
-| Rol Scrum | Responsabilidades | Integrante |
+**Propuesta por confirmar con el grupo.** Los roles y los responsables de las tareas pendientes
+son una propuesta inicial; el grupo debe confirmarlos o ajustarlos en su próxima reunión, y esa
+decisión se registrará en el acta correspondiente (TT17).
+
+| Integrante | Rol | Responsabilidades |
 |---|---|---|
-| Product Owner | Prioriza el backlog, valida criterios de aceptación, representa a TechSolutions | [pendiente] |
-| Scrum Master | Facilita reuniones, registra el seguimiento, elimina bloqueos | [pendiente] |
-| Desarrollo backend | API, dominio, base de datos, pruebas unitarias e integración | [pendiente] |
-| Desarrollo frontend | Interfaz React, pruebas de sistema web | [pendiente] |
-| DevOps | Docker, ambientes, scripts, pipeline, monitoreo | [pendiente] |
-| QA | Plan de pruebas, casos, JMeter, registro de defectos | [pendiente] |
+| Samuel Yambay | Líder técnico y DevOps | Decisiones técnicas, Docker, ambientes, scripts, pipeline, monitoreo y fallo controlado |
+| Bryan Caguana | Scrum Master | Facilita las reuniones, registra el seguimiento y las actas, elimina bloqueos |
+| Walter Reyes | Pruebas de rendimiento | Plan y ejecución de JMeter (carga y estrés), análisis de resultados |
+| Evelin Parra | Pruebas de sistema | Pruebas de sistema web con Playwright, validación funcional con escenarios de usuario |
+| Jonathan Lizano | Product Owner y documentación | Prioriza el backlog, valida criterios de aceptación, representa a TechSolutions, coordina el informe |
 
-Un integrante puede tener más de un rol. Todos participan en la defensa.
+Todos participan en la defensa. La tabla de tareas (sección 5.3) asigna responsable solo a las
+tareas pendientes o en curso; las tareas ya terminadas no se atribuyen a ningún integrante.
 
-**Datos del grupo (pendientes de completar por el equipo):**
-
-| Dato | Valor |
-|---|---|
-| Integrantes y roles | [pendiente: nombres y roles] |
-| Fecha de entrega | [pendiente: fecha] |
-
-Cuando el grupo los defina se completan la columna "Integrante" de la tabla de roles y las
-fechas de los sprints. No se asignan nombres ni fechas supuestos.
+**Datos del grupo:** no hay fecha de entrega definida, así que los sprints no tienen fechas
+estimadas.
 
 ## 3. Ceremonias y evidencias
 
@@ -51,8 +48,8 @@ fechas de los sprints. No se asignan nombres ni fechas supuestos.
 
 Las actas se escriben solo cuando la reunión ocurre de verdad, con fecha y asistentes reales.
 
-**Estado al 2026-12-28:** todavía no hay actas registradas (`docs/seguimiento.md` no existe).
-Es una tarea pendiente del equipo; ver `docs/guia_equipo.md`.
+**Estado al 2026-12-31:** todavía no hay actas registradas (`docs/seguimiento.md` no existe).
+Es la tarea TT17, a cargo del Scrum Master.
 
 ## 4. Escala de estimación
 
@@ -79,8 +76,8 @@ Puntos de historia en serie de Fibonacci (1, 2, 3, 5, 8). Prioridad MoSCoW:
 
 Estado de las historias: **En revisión** significa que están implementadas en backend y
 frontend, tienen pruebas automatizadas aprobadas (ver `docs/trazabilidad.md`) y pasan ruff y
-ESLint. Les falta cumplir dos puntos de la definición de terminado (sección 7): el pipeline en
-verde en GitHub y la revisión de otro integrante.
+ESLint, y el pipeline está en verde en GitHub. Les falta un punto de la definición de terminado
+(sección 7): la revisión de otro integrante, que no se ha registrado.
 
 ### 5.2 Criterios de aceptación
 
@@ -137,40 +134,45 @@ verde en GitHub y la revisión de otro integrante.
 
 ### 5.3 Tareas técnicas (DevOps y V&V)
 
-| ID | Tarea | Requisitos o actividad | Prioridad | Puntos | Sprint | Estado |
-|---|---|---|---|---|---|---|
-| TT01 | Documentar requisitos, arquitectura, backlog y trazabilidad | Actividades 1 y 2 DevOps, RNF07 | M | 3 | 0 | Hecho |
-| TT02 | Plan de pruebas (objetivos, alcance, niveles, herramientas, responsables, criterios, riesgos, defectos) | Actividad 1 V&V | M | 3 | 1 | Hecho |
-| TT03 | Estructura modular del backend con capas y clases | RNF05 | M | 3 | 1 | Hecho |
-| TT04 | Pruebas unitarias y OO con cobertura de 80 % o más en lógica de negocio | Actividades 3 y 7 V&V | M | 5 | 1 y 2 | Hecho |
-| TT05 | Pruebas de integración con PostgreSQL real | Actividad 4 V&V | M | 5 | 2 | Hecho |
-| TT06 | Dockerfiles multietapa y `compose.yaml` | Actividad 5 DevOps, RNF04 | M | 5 | 3 | Hecho |
-| TT07 | Tres ambientes con variables de entorno y `.env.example` | Actividad 3 DevOps | M | 3 | 3 | Hecho |
-| TT08 | Scripts `setup.sh`, `run.sh`, `test.sh` | Actividad 4 DevOps | M | 3 | 3 | Hecho |
-| TT09 | Pipeline GitHub Actions con despliegue demo y reporte | Actividad 6 DevOps, RNF06 | M | 8 | 3 | En curso |
-| TT10 | `/health`, logs JSON y métricas básicas | Actividad 7 DevOps, RNF08, RNF01 | M | 3 | 2 | Hecho |
-| TT11 | Pruebas de sistema web con Playwright en dos navegadores | Actividad 5 V&V | M | 5 | 4 | Pendiente |
-| TT12 | Pruebas de carga y estrés con JMeter y análisis | Actividad 6 V&V, RNF02 | M | 5 | 4 | Pendiente |
-| TT13 | Demostración de fallo controlado y recuperación | Actividad 7 DevOps | M | 2 | 4 | Pendiente |
-| TT14 | Registro de defectos y validación funcional con escenarios de usuario | Actividad 8 V&V | M | 3 | 1 a 4 | En curso |
-| TT15 | Informe técnico, evidencias y guion de defensa | Entregables 2, 3 y 4 | M | 5 | 4 | Pendiente |
-| TT16 | Despliegue final con aprobación manual en el pipeline | Actividad 6 DevOps (valor agregado) | S | 2 | 4 | En curso |
+| ID | Tarea | Requisitos o actividad | Prioridad | Puntos | Sprint | Estado | Responsable |
+|---|---|---|---|---|---|---|---|
+| TT01 | Documentar requisitos, arquitectura, backlog y trazabilidad | Actividades 1 y 2 DevOps, RNF07 | M | 3 | 0 | Hecho | No se atribuye |
+| TT02 | Plan de pruebas (objetivos, alcance, niveles, herramientas, responsables, criterios, riesgos, defectos) | Actividad 1 V&V | M | 3 | 1 | Hecho | No se atribuye |
+| TT03 | Estructura modular del backend con capas y clases | RNF05 | M | 3 | 1 | Hecho | No se atribuye |
+| TT04 | Pruebas unitarias y OO con cobertura de 80 % o más en lógica de negocio | Actividades 3 y 7 V&V | M | 5 | 1 y 2 | Hecho | No se atribuye |
+| TT05 | Pruebas de integración con PostgreSQL real | Actividad 4 V&V | M | 5 | 2 | Hecho | No se atribuye |
+| TT06 | Dockerfiles multietapa y `compose.yaml` | Actividad 5 DevOps, RNF04 | M | 5 | 3 | Hecho | No se atribuye |
+| TT07 | Tres ambientes con variables de entorno y `.env.example` | Actividad 3 DevOps | M | 3 | 3 | Hecho | No se atribuye |
+| TT08 | Scripts `setup.sh`, `run.sh`, `test.sh` | Actividad 4 DevOps | M | 3 | 3 | Hecho | No se atribuye |
+| TT09 | Pipeline GitHub Actions con despliegue demo y reporte | Actividad 6 DevOps, RNF06 | M | 8 | 3 | Hecho | No se atribuye |
+| TT10 | `/health`, logs JSON y métricas básicas | Actividad 7 DevOps, RNF08, RNF01 | M | 3 | 2 | Hecho | No se atribuye |
+| TT11 | Pruebas de sistema web con Playwright (Chromium, Firefox, WebKit y vista de celular) | Actividad 5 V&V | M | 5 | 4 | En revisión | Evelin Parra (revisión) |
+| TT12 | Pruebas de carga y estrés con JMeter y análisis | Actividad 6 V&V, RNF02 | M | 5 | 4 | Pendiente | Walter Reyes |
+| TT13 | Demostración de fallo controlado y recuperación | Actividad 7 DevOps | M | 2 | 4 | Pendiente | Samuel Yambay |
+| TT14 | Registro de defectos y validación funcional con escenarios de usuario | Actividad 8 V&V | M | 3 | 1 a 4 | En curso | Evelin Parra y Jonathan Lizano |
+| TT15 | Informe técnico, evidencias y guion de defensa | Entregables 2, 3 y 4 | M | 5 | 4 | Pendiente | Jonathan Lizano |
+| TT16 | Despliegue final con aprobación manual en el pipeline | Actividad 6 DevOps (valor agregado) | S | 2 | 4 | Hecho | No se atribuye |
+| TT17 | Actas reales de las reuniones del equipo en `docs/seguimiento.md` | Metodología ágil (seguimiento) | M | 2 | 4 | Pendiente | Bryan Caguana |
 
-Detalle de las tareas en curso: TT09 y TT16 tienen el workflow escrito y validado en local, y
-falta su ejecución real en GitHub Actions. TT14 tiene 7 defectos reales registrados y cerrados;
-falta la validación funcional con escenarios de usuario (etapa 6).
+"No se atribuye" marca tareas ya terminadas: no se asignan a un integrante a posteriori.
+Detalle de las tareas en curso: TT11 tiene la suite de Playwright automatizada y aprobada (44 de 44
+ejecuciones, 11 casos CP-ST en Chromium, Firefox, WebKit y celular); queda en revisión hasta que
+Evelin Parra, responsable de pruebas de sistema, la revise y la ejecute en su equipo.
+TT14 tiene 11 defectos reales registrados y cerrados (`docs/defectos.md`); falta la validación
+funcional con escenarios de usuario. TT09 y TT16 quedaron hechas: el pipeline completo, con la
+entrega aprobada manualmente, pasó en `main` (ejecución 53025883833 del merge del pull request #6).
 
 ## 6. Plan de sprints
 
-Las fechas se completan cuando el grupo confirme la fecha de entrega (dato pendiente).
+No hay fecha de entrega definida; los sprints se ordenan por objetivo, sin fechas estimadas.
 
-| Sprint | Objetivo | Elementos | Etapa del proyecto | Fechas | Estado |
-|---|---|---|---|---|---|
-| 0 | Requisitos, arquitectura y backlog listos | TT01 | 1 | Pendiente de definir | Terminado |
-| 1 | Núcleo del backend: usuarios, autenticación e incidencias con pruebas | HU01 a HU04, TT02, TT03, TT04 | 2 | Pendiente de definir | Terminado |
-| 2 | Gestión completa de incidencias, historial, indicadores y monitoreo | HU05 a HU11, TT05, TT10 | 2 y 3 | Pendiente de definir | Terminado |
-| 3 | Frontend integrado, contenedores, ambientes, scripts y pipeline | TT06 a TT09 | 3, 4 y 5 | Pendiente de definir | En curso (falta el pipeline en verde) |
-| 4 | Pruebas de sistema, rendimiento, fallo controlado e informe | TT11 a TT16 | 6 y 7 | Pendiente de definir | Pendiente |
+| Sprint | Objetivo | Elementos | Etapa del proyecto | Estado |
+|---|---|---|---|---|
+| 0 | Requisitos, arquitectura y backlog listos | TT01 | 1 | Terminado |
+| 1 | Núcleo del backend: usuarios, autenticación e incidencias con pruebas | HU01 a HU04, TT02, TT03, TT04 | 2 | Terminado |
+| 2 | Gestión completa de incidencias, historial, indicadores y monitoreo | HU05 a HU11, TT05, TT10 | 2 y 3 | Terminado |
+| 3 | Frontend integrado, contenedores, ambientes, scripts y pipeline | TT06 a TT09 | 3, 4 y 5 | Terminado |
+| 4 | Pruebas de sistema, rendimiento, fallo controlado e informe | TT11 a TT17 | 6 y 7 | En curso |
 
 ## 7. Definición de terminado
 

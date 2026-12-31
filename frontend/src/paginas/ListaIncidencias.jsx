@@ -7,6 +7,7 @@ import { api } from '../api/cliente'
 import {
   Alerta,
   Cargando,
+  ContenedorTabla,
   InsigniaEstado,
   InsigniaPrioridad,
   Paginacion,
@@ -122,7 +123,7 @@ export default function ListaIncidencias() {
       )}
       {listado.datos && listado.datos.items.length > 0 && (
         <>
-          <div className="tabla-contenedor">
+          <ContenedorTabla etiqueta="Listado de incidencias">
             <table>
               <caption className="solo-lectores">Listado de incidencias</caption>
               <thead>
@@ -154,7 +155,7 @@ export default function ListaIncidencias() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ContenedorTabla>
           <Paginacion
             pagina={listado.datos.pagina}
             tamano={listado.datos.tamano}

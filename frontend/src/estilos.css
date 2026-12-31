@@ -84,6 +84,7 @@ input, select, textarea {
 .tarjeta-acceso { max-width: 420px; margin: 4rem auto; }
 .rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
 .tabla-contenedor { overflow-x: auto; background: var(--blanco); border-radius: var(--radio); }
+.tabla-contenedor:focus-visible { outline: 3px solid var(--primario); outline-offset: 2px; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 0.6rem; border-bottom: 1px solid var(--borde); vertical-align: top; }
 th { background: #f9fafb; }

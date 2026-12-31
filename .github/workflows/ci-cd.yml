@@ -181,7 +181,7 @@ jobs:
     name: 3. Build, despliegue demo y verificación
     needs: pruebas
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - name: Checkout del código
         uses: actions/checkout@v7
@@ -221,6 +221,42 @@ jobs:
       - name: Detener el ambiente de demostración
         if: always()
         run: bash ./run.sh prod detener || true
+
+      # Pruebas de sistema web (etapa 6): Playwright en Chromium, Firefox, WebKit y celular,
+      # contra el ambiente test en contenedores. Van dentro de este trabajo para no cambiar
+      # los nombres de los trabajos 1 a 5 que exige la regla proteger-main.
+      - name: Levantar el ambiente de pruebas (run.sh test)
+        run: bash ./run.sh test
+
+      - name: Pruebas de sistema web con Playwright (CP-ST)
+        run: bash scripts/pruebas_sistema.sh
+
+      - name: Resumen de las pruebas de sistema
+        if: always()
+        run: |
+          if [ -f e2e/reportes/resultados.json ]; then
+            node -e '
+              const r = require("./e2e/reportes/resultados.json").stats
+              console.log("## Pruebas de sistema web (Playwright)")
+              console.log("- Aprobadas: " + r.expected + ", fallidas: " + r.unexpected + ", inestables: " + r.flaky + ", omitidas: " + r.skipped)
+              console.log("- Navegadores: Chromium, Firefox, WebKit y celular (Pixel 7)")
+            ' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "## Pruebas de sistema web: sin resultados (el paso no llegó a ejecutarse)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Guardar reporte y capturas de las pruebas de sistema
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pruebas-sistema
+          path: e2e/reportes/
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: Detener el ambiente de pruebas
+        if: always()
+        run: bash ./run.sh test detener || true
 
   reporte:
     name: 4. Reporte de resultados

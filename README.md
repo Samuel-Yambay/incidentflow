@@ -8,6 +8,7 @@ Proyecto integrador de DevOps y Verificación y Validación de Software.
 ```text
 backend/          API REST FastAPI (monolito modular), pruebas y Dockerfile
 frontend/         Interfaz React (Vite), pruebas Vitest, Dockerfile y configuración de Nginx
+e2e/              Pruebas de sistema con Playwright (Chromium, Firefox, WebKit y celular)
 compose*.yaml     Servicios base y ajustes de los ambientes dev, test y prod
 setup.sh run.sh test.sh   Scripts de preparación, ejecución y pruebas
 scripts/comun.sh  Funciones compartidas por los scripts
@@ -44,7 +45,9 @@ Docker no está en ejecución, 3 configuración inválida, 4 no se pudo construi
 5 verificación de salud fallida, 6 pruebas fallidas.
 
 Reportes de `./test.sh`: `reportes/resumen_pruebas.md`, `backend/reportes/` (JUnit, cobertura,
-resultado por caso) y `frontend/reportes/` (JUnit y cobertura).
+resultado por caso), `frontend/reportes/` (JUnit y cobertura) y `e2e/reportes/` (Playwright: HTML,
+JUnit y capturas). La etapa `web` (`./test.sh web` o `scripts/pruebas_sistema.sh`) corre Playwright
+dentro de Docker contra el ambiente test.
 
 ## Pipeline CI/CD (GitHub Actions)
 
@@ -53,7 +56,8 @@ hacia `main` y a pedido desde la pestaña **Actions**. Trabajos:
 
 1. **Análisis estático:** ruff, ESLint, ShellCheck y validación de Compose.
 2. **Pruebas:** pytest con PostgreSQL 16 y Vitest. Falla si la cobertura baja de 80 %.
-3. **Build, despliegue demo y verificación:** `setup.sh`, `run.sh prod` y `scripts/verificar_despliegue.sh`.
+3. **Build, despliegue demo y verificación:** `setup.sh`, `run.sh prod` y `scripts/verificar_despliegue.sh`;
+   luego el ambiente test y las pruebas de sistema con Playwright (artefacto `pruebas-sistema`).
 4. **Reporte:** tabla de resultados en el resumen de la ejecución y artefactos descargables
    (`reportes-pruebas`, `registros-despliegue`).
 5. **Entrega controlada:** solo en `main` y con aprobación manual. Publica las imágenes en GHCR.
@@ -162,4 +166,5 @@ arrancar la API con `ADMIN_EMAIL` y `ADMIN_CLAVE`.
 - [Backlog y metodología](docs/backlog.md)
 - [Plan de pruebas](docs/plan_pruebas.md)
 - [Trazabilidad](docs/trazabilidad.md)
+- [Casos de prueba de sistema](docs/casos_prueba_sistema.md)
 - [Defectos](docs/defectos.md)

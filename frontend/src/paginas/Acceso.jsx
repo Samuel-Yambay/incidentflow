@@ -15,8 +15,12 @@ export function Login() {
   const [clave, setClave] = useState('')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
+  // DEF-010: destino único tras el login. Al guardar la sesión, este componente se vuelve a
+  // dibujar ya autenticado; si la redirección de abajo fuera a otro sitio, competiría con
+  // navegar(destino) y el usuario a veces no volvería a la página protegida que pidió.
+  const destino = ubicacion.state?.desde ?? '/incidencias'
 
-  if (autenticado) return <Navigate to="/incidencias" replace />
+  if (autenticado) return <Navigate to={destino} replace />
 
   async function enviar(evento) {
     evento.preventDefault()
@@ -29,7 +33,7 @@ export function Login() {
     try {
       await iniciarSesion(email.trim(), clave)
       limpiarAviso()
-      navegar(ubicacion.state?.desde ?? '/incidencias', { replace: true })
+      navegar(destino, { replace: true })
     } catch (fallo) {
       setError(fallo.message)
     } finally {

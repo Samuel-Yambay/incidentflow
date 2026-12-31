@@ -7,7 +7,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 
 import { api } from '../api/cliente'
 import FormularioIncidencia from '../componentes/FormularioIncidencia'
-import { Alerta, Cargando, InsigniaEstado, InsigniaPrioridad } from '../componentes/comunes'
+import { Alerta, Cargando, ContenedorTabla, InsigniaEstado, InsigniaPrioridad } from '../componentes/comunes'
 import { useSesion } from '../contexto/SesionContexto'
 import {
   ACCIONES_ESTADO,
@@ -244,7 +244,7 @@ export default function DetalleIncidencia() {
         <h2>Historial de cambios</h2>
         {historial.cargando && <Cargando />}
         {historial.datos && (
-          <div className="tabla-contenedor">
+          <ContenedorTabla etiqueta="Historial de cambios">
             <table>
               <thead>
                 <tr>
@@ -267,7 +267,7 @@ export default function DetalleIncidencia() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ContenedorTabla>
         )}
       </article>
     </section>
