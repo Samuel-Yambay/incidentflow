@@ -19,7 +19,8 @@ Windows desde cero, cómo trabajar con git y qué falta. Última actualización:
 request #4) y esta guía se probó desde un clon limpio. La demostración de bloqueo está hecha: el pull
 request #5 (https://github.com/Samuel-Yambay/incidentflow/pull/5) con una prueba fallida a propósito quedó en rojo y GitHub impidió fusionarlo. Tras
 corregir la prueba en la misma rama, el pipeline volvió a verde (https://github.com/Samuel-Yambay/incidentflow/actions/runs/53024270541) y la fusión se
-desbloqueó. El #5 no se fusiona porque era solo una demostración. Falta llevar esta documentación
+desbloqueó. El #5 se cerró sin fusionar, porque era solo una demostración; su rama
+`demo/pipeline-bloquea-prueba-fallida` se conserva como evidencia. Falta llevar esta documentación
 a `main` por pull request y cerrar la etapa 5. La etapa 6 todavía no empieza.
 
 Defectos reales registrados: 9, todos cerrados; DEF-008 como mitigado, porque su causa no se demostró
