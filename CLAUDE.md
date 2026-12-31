@@ -118,7 +118,7 @@ La fuente de verdad es `PROYECTO INTEGRADOR DE FIN DE CURSO.pdf` en la raíz del
 | 2 | Backend con pruebas unitarias, de integración y OO | Aprobada. 196 pruebas aprobadas, 98.3 % de cobertura (líneas y ramas), 3 defectos reales cerrados |
 | 3 | Frontend | Aprobada. 57 pruebas Vitest aprobadas, 84.5 % de líneas, ESLint sin avisos, DEF-004 cerrado |
 | 4 | Docker, tres ambientes y scripts | Aprobada. `./test.sh` 4 de 4 etapas aprobadas, dev y prod `healthy`, DEF-005 y DEF-006 cerrados |
-| 5 | Pipeline CI/CD | En curso. 5 de 5 trabajos en verde en `main` (merge `796ef3f`, https://github.com/Samuel-Yambay/incidentflow/actions/runs/52295737689); CP-DV-04 y CP-DV-06 aprobados; guía probada en clon limpio; DEF-007, DEF-008 (mitigado) y DEF-009 cerrados. Falta: demostración de bloqueo con un pull request en rojo |
+| 5 | Pipeline CI/CD | En curso. 5 de 5 trabajos en verde en `main` (merge `796ef3f`, https://github.com/Samuel-Yambay/incidentflow/actions/runs/52295737689); CP-DV-04 y CP-DV-06 aprobados; guía probada en clon limpio; DEF-007, DEF-008 (mitigado) y DEF-009 cerrados. Bloqueo demostrado con el PR #5 en rojo (prueba fallida a propósito, no es defecto); prueba corregida en `4e7eeab`. Falta: confirmar el verde del PR #5 |
 | 6 | Pruebas de sistema, JMeter, monitoreo y fallo controlado | Pendiente |
 | 7 | Documentación de evidencias para el informe | Pendiente |
 
@@ -156,7 +156,8 @@ La fuente de verdad es `PROYECTO INTEGRADOR DE FIN DE CURSO.pdf` en la raíz del
 - Repositorio en https://github.com/Samuel-Yambay/incidentflow (público). `.gitattributes` fuerza LF en todo.
 - Commits con `user.email` local `197133272+Samuel-Yambay@users.noreply.github.com` y sin líneas de
   atribución de Claude (ni en commits ni en pull requests).
-- Trabajo en ramas y pull request a `main`; no reescribir `main` (cierra los pull requests abiertos).
+- Todo cambio a `main` entra por pull request (desde 2026-12-31). Regla de GitHub "proteger-main": exige
+  los trabajos 1 a 4 para fusionar, impide borrar `main` y bloquea el force push.
 - Ramas locales de respaldo `respaldo/main` y `respaldo/fix-publicacion-ghcr`: conservar hasta cerrar
   la etapa 5 y no subirlas.
 - Cobertura del backend: usar 98.3 % (líneas y ramas, la que compara `fail_under`); 99.2 % es solo líneas.
