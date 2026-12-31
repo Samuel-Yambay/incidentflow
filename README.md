@@ -62,6 +62,19 @@ scripts/rendimiento.sh estres    # 20, 40 y 60 usuarios
 Usa un ambiente aislado (`compose.rendimiento.yaml`, puerto 127.0.0.1:8090) con datos sintéticos.
 Resultados y análisis: [docs/rendimiento.md](docs/rendimiento.md).
 
+## Monitoreo y fallo controlado
+
+Con el ambiente prod encendido (`./run.sh prod`):
+
+```bash
+scripts/fallo_controlado.sh              # detiene la BD y luego el backend, mide y restaura (unos 70 s)
+scripts/fallo_controlado.sh --capturas   # además guarda lo que ve el usuario en el navegador
+```
+
+Siempre deja el sistema restaurado, aunque falle o se interrumpa. Resultados y análisis:
+[docs/fallo_controlado.md](docs/fallo_controlado.md). Escenarios para validar con usuarios:
+[docs/validacion_usuarios.md](docs/validacion_usuarios.md).
+
 ## Pipeline CI/CD (GitHub Actions)
 
 `.github/workflows/ci-cd.yml` se ejecuta en cada push a `main` o `develop`, en los pull request
@@ -181,4 +194,6 @@ arrancar la API con `ADMIN_EMAIL` y `ADMIN_CLAVE`.
 - [Trazabilidad](docs/trazabilidad.md)
 - [Casos de prueba de sistema](docs/casos_prueba_sistema.md)
 - [Pruebas de rendimiento](docs/rendimiento.md)
+- [Monitoreo y fallo controlado](docs/fallo_controlado.md)
+- [Validación con usuarios](docs/validacion_usuarios.md)
 - [Defectos](docs/defectos.md)

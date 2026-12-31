@@ -1,0 +1,3 @@
+SERVICE    STATE     STATUS
+db         running   Up 45 seconds (healthy)
+frontend   running   Up 9 minutes (healthy)

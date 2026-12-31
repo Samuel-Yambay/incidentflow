@@ -148,7 +148,7 @@ ESLint, y el pipeline está en verde en GitHub. Les falta un punto de la definic
 | TT10 | `/health`, logs JSON y métricas básicas | Actividad 7 DevOps, RNF08, RNF01 | M | 3 | 2 | Hecho | No se atribuye |
 | TT11 | Pruebas de sistema web con Playwright (Chromium, Firefox, WebKit y vista de celular) | Actividad 5 V&V | M | 5 | 4 | En revisión | Evelin Parra (revisión) |
 | TT12 | Pruebas de carga y estrés con JMeter y análisis | Actividad 6 V&V, RNF02 | M | 5 | 4 | En revisión | Walter Reyes (revisión) |
-| TT13 | Demostración de fallo controlado y recuperación | Actividad 7 DevOps | M | 2 | 4 | Pendiente | Samuel Yambay |
+| TT13 | Demostración de fallo controlado y recuperación | Actividad 7 DevOps | M | 2 | 4 | En revisión | Todo el grupo (ensayo) |
 | TT14 | Registro de defectos y validación funcional con escenarios de usuario | Actividad 8 V&V | M | 3 | 1 a 4 | En curso | Evelin Parra y Jonathan Lizano |
 | TT15 | Informe técnico, evidencias y guion de defensa | Entregables 2, 3 y 4 | M | 5 | 4 | Pendiente | Jonathan Lizano |
 | TT16 | Despliegue final con aprobación manual en el pipeline | Actividad 6 DevOps (valor agregado) | S | 2 | 4 | Hecho | No se atribuye |
@@ -161,8 +161,10 @@ Evelin Parra, responsable de pruebas de sistema, la revise y la ejecute en su eq
 TT12 tiene la carga y el estrés ejecutados con JMeter (RNF02 cumplido, análisis en
 `docs/rendimiento.md`); queda en revisión hasta que Walter Reyes, responsable de rendimiento, lo
 revise y lo repita en su equipo.
-TT14 tiene 12 defectos reales registrados y cerrados (`docs/defectos.md`); falta la validación
-funcional con escenarios de usuario. TT09 y TT16 quedaron hechas: el pipeline completo, con la
+TT13 tiene la demostración automatizada (`scripts/fallo_controlado.sh`) y su análisis en
+`docs/fallo_controlado.md`; queda en revisión hasta que el grupo la ensaye para la defensa.
+TT14 tiene 14 defectos reales registrados y cerrados (`docs/defectos.md`); los escenarios y las
+hojas de la validación con usuarios están en `docs/validacion_usuarios.md`, pendientes de ejecución. TT09 y TT16 quedaron hechas: el pipeline completo, con la
 entrega aprobada manualmente, pasó en `main` (ejecución 53025883833 del merge del pull request #6).
 
 ## 6. Plan de sprints

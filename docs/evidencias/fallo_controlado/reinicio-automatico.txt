@@ -1,0 +1,8 @@
+18:36:18 Antes: running (healthy) reinicios=0 inicio=2026-12-31T23:35:44.864394368Z
+18:36:19 El proceso principal (PID 1, Uvicorn) termina sin docker stop: os.kill(1, SIGTERM)
++1s backend: running (starting) reinicios=1  /health: 502
++3s backend: running (starting) reinicios=1  /health: 502
++4s backend: running (starting) reinicios=1  /health: 502
++6s backend: running (starting) reinicios=1  /health: 200
++7s backend: running (healthy) reinicios=1  /health: 200
+Después: reinicios=1 inicio=2026-12-31T23:36:20.785831194Z

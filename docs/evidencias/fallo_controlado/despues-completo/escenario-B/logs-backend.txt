@@ -1,0 +1,5 @@
+backend-1  | INFO:     Shutting down
+backend-1  | INFO:     Waiting for application shutdown.
+backend-1  | {"fecha": "2026-12-31T23:34:03.565188+00:00", "nivel": "INFO", "logger": "incidentflow.app", "mensaje": "Aplicación detenida", "request_id": "-", "evento": "fin"}
+backend-1  | INFO:     Application shutdown complete.
+backend-1  | INFO:     Finished server process [1]

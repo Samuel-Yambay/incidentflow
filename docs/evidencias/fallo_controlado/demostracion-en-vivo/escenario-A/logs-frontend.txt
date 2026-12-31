@@ -1,0 +1,7 @@
+frontend-1  | 127.0.0.1 - - [31/Dec/2026:23:34:53 +0000] "GET / HTTP/1.1" 200 556 "-" "Wget" "-"
+frontend-1  | 172.21.0.1 - - [31/Dec/2026:23:34:53 +0000] "GET /api/incidencias?tamano=1 HTTP/1.1" 200 282 "-" "curl/8.22.0" "-"
+frontend-1  | 172.21.0.1 - - [31/Dec/2026:23:34:58 +0000] "GET /health HTTP/1.1" 503 99 "-" "curl/8.22.0" "-"
+frontend-1  | 172.21.0.1 - - [31/Dec/2026:23:35:02 +0000] "GET /api/incidencias HTTP/1.1" 503 127 "-" "curl/8.22.0" "-"
+frontend-1  | 127.0.0.1 - - [31/Dec/2026:23:35:03 +0000] "GET / HTTP/1.1" 200 556 "-" "Wget" "-"
+frontend-1  | 172.21.0.1 - - [31/Dec/2026:23:35:05 +0000] "POST /api/auth/login HTTP/1.1" 503 127 "-" "curl/8.22.0" "-"
+frontend-1  | 172.21.0.1 - - [31/Dec/2026:23:35:06 +0000] "GET / HTTP/1.1" 200 556 "-" "curl/8.22.0" "-"

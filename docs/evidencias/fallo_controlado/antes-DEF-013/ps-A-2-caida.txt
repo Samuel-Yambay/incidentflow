@@ -1,0 +1,3 @@
+SERVICE    STATE     STATUS
+backend    running   Up 6 minutes (healthy)
+frontend   running   Up 7 minutes (healthy)

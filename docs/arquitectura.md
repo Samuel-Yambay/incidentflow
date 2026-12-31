@@ -235,6 +235,7 @@ añaden `"campos"` con el detalle por campo.
 | 409 | Choca con el estado actual | `incidencia_cerrada`, `transicion_invalida`, `email_duplicado` |
 | 422 | Datos inválidos | `titulo_invalido`, `prioridad_invalida`, `fecha_resolucion_invalida`, `validacion` |
 | 500 | Error no controlado (queda en el log con su traza y `request_id`) | `interno` |
+| 503 | La base de datos no está disponible (DEF-013); incluye `Retry-After: 30` | `servicio_no_disponible` |
 
 ### Roles
 - **usuario**: crea incidencias, consulta, modifica las que creó o tiene asignadas.
@@ -259,9 +260,15 @@ añaden `"campos"` con el detalle por campo.
   duración en ms, usuario. Los errores incluyen la traza. Se consultan con `docker compose logs`.
 - **Métricas básicas** en memoria expuestas en `/api/metricas`: total de peticiones, errores 4xx y 5xx,
   latencia media y percentil 95 por ruta, tiempo activo.
-- **Fallo controlado**: script que detiene la BD o el backend, muestra cómo `/health` y los logs
-  detectan el fallo, restaura el servicio y verifica la recuperación. Política `restart: unless-stopped`
-  en producción.
+- **Fallo controlado** (`scripts/fallo_controlado.sh`, CP-DV-02): detiene la BD o el backend, mide
+  cuánto tarda `/health` en detectarlo, muestra lo que ve el usuario y los logs, restaura el servicio
+  y verifica que los datos siguen. Resultados y análisis en `docs/fallo_controlado.md`.
+- **Qué se recupera solo**: si la BD vuelve, el backend reconecta sin reiniciarse (el pool abre
+  conexiones nuevas); si el backend vuelve, Nginx lo encuentra aunque cambie de IP, porque resuelve
+  el nombre con el DNS interno de Docker cada 10 s como mucho (DEF-014). **Qué necesita
+  intervención**: `restart: unless-stopped` reinicia un contenedor que termina por error, pero no
+  uno detenido a mano ni uno `unhealthy`; ahí hay que encenderlo (`docker compose start`, o
+  `./run.sh prod`).
 
 ## 7. Ambientes (Actividad 3 DevOps)
 

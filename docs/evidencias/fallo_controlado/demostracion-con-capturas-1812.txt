@@ -1,0 +1,108 @@
+
+== Fallo controlado en el ambiente prod (http://localhost:8088) ==
+
+== Escenario A: base de datos detenida ==
+--- 1. Estado sano (18:12:10)
+/health -> 200 {"estado":"ok","bd":"ok","version":"1.0.0","entorno":"produccion","tiempo_activo_s":13.8} 
+SERVICE    STATE     STATUS
+backend    running   Up 18 seconds (healthy)
+db         running   Up 50 seconds (healthy)
+frontend   running   Up 4 minutes (healthy)
+Métricas (200): {"tiempo_activo_s":14.8,"peticiones_totales":12,"errores_4xx":0,"errores_5xx":0,"por_ruta":{"GET /api/incidencias":{"peticiones":1,"errores":0,"latencia_media_ms":17.25,"latencia_p95_ms":17.25},"GET /api/incidencias/{inc
+[OK] Incidencia de control creada antes del fallo (id 8, HTTP 201)
+Total de incidencias antes del fallo: 8
+--- 2. Provocar el fallo
+18:12:20 docker stop incidentflow-prod-db-1
+18:12:25 /health -> 503 {"estado":"degradado","bd":"error","version":"1.0.0","entorno":"produccion","tiempo_activo_s":27.5} 
+[OK] Fallo detectado por /health en 4.9 s
+--- 3. Qué recibe el usuario
+Listado con sesión:   503 {"error":"servicio_no_disponible","detalle":"El servicio no está disponible temporalmente. Intente de nuevo en unos minutos."} 
+Inicio de sesión:     503 {"error":"servicio_no_disponible","detalle":"El servicio no está disponible temporalmente. Intente de nuevo en unos minutos."} 
+Página principal (/): 200 (Nginx sigue sirviendo la aplicación)
+Navegador: Saltar al contenido IncidentFlow Incidencias Nueva incidencia Indicadores Demo fallo 48ae282f (Usuario) Cerrar sesión Incidencias Nueva incidencia Buscar en el título Prioridad Todas Baja Media Alta Crítica Estado Todos Pendiente En proceso Resuelta Cerrada Responsable Todos El servicio no está disponible temporalmente. Intente de nuevo en unos minutos.
+--- 4. Qué dicen Docker y los logs
+SERVICE    STATE     STATUS
+backend    running   Up 46 seconds (healthy)
+frontend   running   Up 4 minutes (healthy)
+Backend (eventos de error):
+backend-1  | {"fecha": "2026-12-31T23:12:36.486329+00:00", "nivel": "ERROR", "logger": "incidentflow.errores", "mensaje": "La base de datos no responde", "request_id": "7aaf9f25b0c7b26fdba4b0b41f4e3675", "evento": "bd_no_disponible", "metodo": "GET", "ruta": "
+backend-1  | {"fecha": "2026-12-31T23:12:36.486955+00:00", "nivel": "ERROR", "logger": "incidentflow.app", "mensaje": "Petición atendida", "request_id": "3fbdc67e4101325e553a0307f7131de1", "evento": "peticion", "metodo": "GET", "ruta": "/api/incidencias", "co
+backend-1  | {"fecha": "2026-12-31T23:12:36.487982+00:00", "nivel": "ERROR", "logger": "incidentflow.app", "mensaje": "Petición atendida", "request_id": "7aaf9f25b0c7b26fdba4b0b41f4e3675", "evento": "peticion", "metodo": "GET", "ruta": "/api/usuarios", "codig
+Nginx (errores):
+  (sin líneas de error)
+Base de datos (últimas líneas):
+db-1  | 2026-12-31 23:12:20.668 UTC [27] LOG:  checkpoint complete: wrote 18 buffers (0.1%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.008 s, sync=0.011 s, total=0.035 s; sync files=17, long
+db-1  | 2026-12-31 23:12:20.674 UTC [1] LOG:  database system is shut down
+Estado de db a los 24.6 s: exited (unhealthy), reinicios automáticos: 0
+[OK] Docker no reinició solo el contenedor detenido a mano (restart: unless-stopped)
+--- 5. Restaurar
+18:12:45 docker compose start db
+18:12:47 /health -> 200 {"estado":"ok","bd":"ok","version":"1.0.0","entorno":"produccion","tiempo_activo_s":49.8} 
+[OK] Servicio recuperado (/health 200) a los 1.4 s de iniciar la restauración
+[OK] Docker marca el backend healthy a los 2.2 s
+--- 6. Verificar la recuperación
+SERVICE    STATE     STATUS
+backend    running   Up 55 seconds (healthy)
+db         running   Up 2 seconds (health: starting)
+frontend   running   Up 4 minutes (healthy)
+[OK] La sesión iniciada antes del fallo sigue válida y la incidencia de control existe (HTTP 200)
+[OK] La incidencia de control conserva su título: 'Control escenario A 18:12:12'
+[OK] Total de incidencias igual antes y después: 8 y 8
+Métricas (200): {"tiempo_activo_s":53.4,"peticiones_totales":30,"errores_4xx":0,"errores_5xx":7,"por_ruta":{"GET /api/incidencias":{"peticiones":6,"errores":2,"latencia_media_ms":1119.98,"latencia_p95_ms":3313.63},"GET /api/incidencias/
+Navegador: Saltar al contenido IncidentFlow Incidencias Nueva incidencia Indicadores Demo fallo 48ae282f (Usuario) Cerrar sesión Incidencias Nueva incidencia Buscar en el
+
+== Escenario B: backend detenido ==
+--- 1. Estado sano (18:12:53)
+/health -> 200 {"estado":"ok","bd":"ok","version":"1.0.0","entorno":"produccion","tiempo_activo_s":56.9} 
+SERVICE    STATE     STATUS
+backend    running   Up About a minute (healthy)
+db         running   Up 8 seconds (healthy)
+frontend   running   Up 5 minutes (healthy)
+Métricas (200): {"tiempo_activo_s":58.1,"peticiones_totales":34,"errores_4xx":0,"errores_5xx":7,"por_ruta":{"GET /api/incidencias":{"peticiones":7,"errores":2,"latencia_media_ms":963.1,"latencia_p95_ms":3313.63},"GET /api/incidencias/{i
+[OK] Incidencia de control creada antes del fallo (id 9, HTTP 201)
+Total de incidencias antes del fallo: 9
+--- 2. Provocar el fallo
+18:13:02 docker stop incidentflow-prod-backend-1
+18:13:07 /health -> 504 <html> <head><title>504 Gateway Time-out</title></head> <body> <center><h1>504 Gateway Time-out</h1></center> <hr><center>nginx</center> </body> </html>  
+[OK] Fallo detectado por /health en 4.8 s
+--- 3. Qué recibe el usuario
+Listado con sesión:   504 <html> <head><title>504 Gateway Time-out</title></head> <body> <center><h1>504 Gateway Time-out</h1></center> <hr><center>nginx</center> </body> </html>  
+Inicio de sesión:     504 <html> <head><title>504 Gateway Time-out</title></head> <body> <center><h1>504 Gateway Time-out</h1></center> <hr><center>nginx</center> </body> </html>  
+Página principal (/): 200 (Nginx sigue sirviendo la aplicación)
+Navegador: Saltar al contenido IncidentFlow Incidencias Nueva incidencia Indicadores Demo fallo 92a4018b (Usuario) Cerrar sesión Incidencias Nueva incidencia Buscar en el título Prioridad Todas Baja Media Alta Crítica Estado Todos Pendiente En proceso Resuelta Cerrada Responsable Todos El servicio no está disponible temporalmente. Intente de nuevo en unos minutos.
+--- 4. Qué dicen Docker y los logs
+SERVICE    STATE     STATUS
+db         running   Up 40 seconds (healthy)
+frontend   running   Up 5 minutes (healthy)
+Backend (eventos de error):
+  (sin líneas de error)
+Nginx (errores):
+frontend-1  | 2026/12/31 23:13:24 [error] 30#30: *185 upstream timed out (110: Operation timed out) while connecting to upstream, client: 172.21.0.5, server: _, request: "GET /api/usuarios HTTP/1.1", upstream: "http://172.21.0.3:8000/api/usuarios", host: "fron
+frontend-1  | 2026/12/31 23:13:24 [error] 36#36: *184 upstream timed out (110: Operation timed out) while connecting to upstream, client: 172.21.0.5, server: _, request: "GET /api/incidencias?pagina=1&tamano=10 HTTP/1.1", upstream: "http://172.21.0.3:8000/api/
+Base de datos (últimas líneas):
+Estado de backend a los 29.9 s: exited (unhealthy), reinicios automáticos: 0
+[OK] Docker no reinició solo el contenedor detenido a mano (restart: unless-stopped)
+--- 5. Restaurar
+18:13:33 docker compose start backend
+18:13:39 /health -> 200 {"estado":"ok","bd":"ok","version":"1.0.0","entorno":"produccion","tiempo_activo_s":0.7} 
+[OK] Servicio recuperado (/health 200) a los 5.3 s de iniciar la restauración
+[OK] Docker marca el backend healthy a los 7.9 s
+--- 6. Verificar la recuperación
+SERVICE    STATE     STATUS
+backend    running   Up 7 seconds (healthy)
+db         running   Up 55 seconds (healthy)
+frontend   running   Up 5 minutes (healthy)
+[OK] La sesión iniciada antes del fallo sigue válida y la incidencia de control existe (HTTP 200)
+[OK] La incidencia de control conserva su título: 'Control escenario B 18:12:55'
+[OK] Total de incidencias igual antes y después: 9 y 9
+Métricas (200): {"tiempo_activo_s":6.1,"peticiones_totales":4,"errores_4xx":0,"errores_5xx":0,"por_ruta":{"GET /api/incidencias":{"peticiones":1,"errores":0,"latencia_media_ms":28.75,"latencia_p95_ms":28.75},"GET /api/incidencias/{incid
+Navegador: Saltar al contenido IncidentFlow Incidencias Nueva incidencia Indicadores Demo fallo 92a4018b (Usuario) Cerrar sesión Incidencias Nueva incidencia Buscar en el
+
+== Resumen ==
+Escenario   | Detección /health (s) | Recuperación /health (s) | Backend healthy tras (s) | Duración de la caída (s)
+A (db)      | 4.9                    | 1.4                     | 2.2                      | 27.1                  
+B (backend) | 4.8                    | 5.3                     | 7.9                      | 36.3                  
+Duración total de la demostración: 97.0 s
+[OK] Todas las comprobaciones pasaron
+[OK] Sistema restaurado: /health 200
+Evidencia en: reportes/fallo_controlado/20261231-181205
