@@ -152,7 +152,9 @@ La fuente de verdad es `PROYECTO INTEGRADOR DE FIN DE CURSO.pdf` en la raíz del
 - `scripts/comun.sh` define `MSYS_NO_PATHCONV=1`: no pasar rutas `/tmp` a programas de Windows (DEF-005).
 - `./run.sh AMB detener` hace `down` SIN `-v`. Volúmenes con datos: `incidentflow-dev_datos-dev`,
   `incidentflow-prod_datos-prod`.
-- Backend en producción: un proceso de Uvicorn por contenedor (métricas en memoria).
+- Backend en producción: un proceso de Uvicorn por contenedor. Métricas y control de admisión son por
+  proceso; para varias réplicas hay que centralizar métricas y que la suma de pools (30 por réplica) no
+  supere `max_connections` de PostgreSQL (100).
 
 ## Git y CI
 

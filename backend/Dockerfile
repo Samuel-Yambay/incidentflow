@@ -50,5 +50,6 @@ FROM base AS prod
 RUN useradd --create-home --uid 10001 incidentflow
 USER incidentflow
 # Un proceso por contenedor: las métricas viven en memoria y el admin inicial se crea una
-# sola vez. Para más capacidad se escala el servicio (más contenedores), no los workers.
+# sola vez. Más réplicas exigen centralizar métricas y respetar max_connections de PostgreSQL
+# (ver docs/rendimiento.md, "Crecer con más contenedores del backend").
 CMD ["uvicorn", "app.main:crear_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*", "--no-server-header"]

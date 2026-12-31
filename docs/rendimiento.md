@@ -65,7 +65,9 @@ Tiempos en milisegundos, solo consultas del listado. CPU: 100 % equivale a un n�
 | Extra | 150 | 13830 | 335.7 | 308 | 718 | 928 | 77.50 | 0 % | 146.1 / 428.7 % | 106.7 MiB | 42.4 % | Cumple |
 | Extra | 200 | 14720 | 802.5 | 775 | 1250 | 1579 | 82.20 | 0 % | 160.4 / 543.9 % | 109.7 MiB | 47.2 % | Cumple |
 
-Nginx no pasó de 12.4 % de CPU y la base de datos de 130 MiB de memoria en ningún nivel. Los 20, 40,
+Nginx no pasó de 12.4 % de CPU y la base de datos de 130 MiB de memoria en ningún nivel. El
+promedio de CPU del backend incluye la rampa, donde se concentran los inicios de sesión; la
+sección "CPU del backend" separa las dos fases. Los 20, 40,
 60, 100, 150 y 200 inicios de sesión de cada nivel terminaron bien.
 
 ### RNF02
@@ -85,10 +87,78 @@ la corrección, 41 ms: el margen frente al límite es de unas 40 veces.
   82.2 consultas/s, cuando el crecimiento proporcional daría unas 87) y el tiempo de respuesta
   absorbe la carga (p95 de 718 y luego 1250 ms). Aun con 200 usuarios el p95 queda bajo 2 s y no hay
   errores, aunque el máximo llegó a 2034 ms.
-- **El cuello de botella es la CPU del proceso del backend.** Python ejecuta el código de un proceso
-  en un solo núcleo a la vez (GIL), y en producción hay un proceso de Uvicorn por contenedor. Nginx
-  y PostgreSQL tienen holgura. Para más capacidad se agregan contenedores del backend detrás de
-  Nginx; las métricas en memoria se tendrían que centralizar.
+- **El componente que se satura es el backend.** Cuando el throughput deja de crecer (150 a 200
+  usuarios), PostgreSQL usa en promedio 42 a 47 % de CPU y Nginx no pasa de 12.4 %; el backend es el
+  único que está ocupado de forma sostenida. Por qué se satura se explica en la sección siguiente,
+  separando lo comprobado de lo que es hipótesis.
+
+### CPU del backend: por qué supera el 100 % si Python tiene GIL
+
+`docker stats` informa la CPU como suma de núcleos: 100 % es un núcleo lógico completo y el máximo
+posible aquí es 800 %. Que el backend llegue a 146 % o 160 % no contradice el GIL, pero tampoco
+demuestra que el límite sea "un solo núcleo". Esto es lo que se pudo comprobar con los datos ya
+medidos y con la imagen, sin repetir las pruebas:
+
+**Comprobado**
+
+- **Ningún contenedor tiene límite de CPU.** `compose.yaml` y `compose.rendimiento.yaml` solo
+  limitan la memoria (`docker compose config` no muestra `cpus` ni cuotas) y Docker tiene 8 CPU. El
+  límite de CPU del contenedor no influye: el backend nunca se acercó a 800 %.
+- **La imagen usa Python 3.14.11 con el GIL activo** (`sys._is_gil_enabled()` devuelve `True`; no es
+  la variante sin GIL).
+- **Los picos (368 a 544 %) ocurren durante la rampa**, los primeros 26 s, que es cuando cada usuario
+  inicia sesión una vez con bcrypt de 12 rondas. Separando las muestras de `recursos.csv` según el
+  último inicio de sesión de cada `.jtl`:
+
+  | Usuarios | CPU en la rampa (prom. / máx.) | CPU pasada la rampa (prom. / mediana / máx.) | Muestras sobre 100 % pasada la rampa |
+  |---|---|---|---|
+  | 20 | 26.7 / 44.9 % | 20.3 / 17.8 / 50.8 % | 0 de 79 |
+  | 40 | 51.0 / 94.4 % | 36.9 / 33.1 / 71.5 % | 0 de 79 |
+  | 60 | 75.8 / 145.6 % | 48.7 / 43.8 / 97.8 % | 0 de 79 |
+  | 100 | 155.8 / 367.7 % | 98.2 / 97.0 / 174.6 % | 37 de 80 |
+  | 150 | 214.4 / 428.7 % | 133.2 / 132.2 / 201.8 % | 76 de 79 |
+  | 200 | 283.4 / 543.9 % | 137.4 / 135.5 / 222.1 % | 77 de 80 |
+
+- **Pasada la rampa, la CPU se estabiliza en unos 135 % entre 150 y 200 usuarios**, igual que el
+  throughput (77.5 y 82.2 consultas/s): un tercio más de usuarios no trajo más CPU ni más consultas.
+
+**Hipótesis (no demostradas)**
+
+- **En la rampa**, el exceso sobre 100 % se debería a bcrypt: la librería `bcrypt` 5.1.0 hace el
+  cálculo en código nativo (Rust) y puede soltar el GIL mientras tanto, así que varios inicios de
+  sesión pueden calcular a la vez en núcleos distintos. Encaja con que los picos coincidan con los inicios de sesión, pero no se midió por hilo.
+- **Pasada la rampa**, el proceso usaría cerca de un núcleo para el código Python, que necesita el
+  GIL, y el resto (unos 35 %) sería trabajo que corre sin él: la comunicación de psycopg con
+  PostgreSQL dentro de libpq y el tiempo del sistema operativo en la red. La meseta en 135 %
+  sugiere que el tope es la parte que necesita el GIL, pero también puede influir el control de
+  admisión (30 peticiones a la vez) o la competencia con JMeter por los 4 núcleos físicos del
+  portátil, cuya CPU no se midió.
+- **Cómo se comprobaría:** repetir el nivel de 150 usuarios midiendo CPU por hilo dentro del
+  contenedor (`top -H`) o con un perfilador de muestreo como `py-spy` en modo `--gil`, y medir la
+  CPU de JMeter. No se hizo para no repetir las mediciones.
+
+### Crecer con más contenedores del backend
+
+Agregar contenedores del backend detrás de Nginx es la forma prevista de aumentar la capacidad,
+pero no basta con subir el número de réplicas:
+
+- **Las métricas son por proceso.** `/api/metricas` está en memoria: cada contenedor contaría solo
+  sus propias peticiones y la respuesta dependería de a cuál llegó la consulta. Habría que
+  centralizarlas (por ejemplo, exponerlas para que Prometheus las sume, o guardarlas en un almacén
+  compartido).
+- **El control de admisión también es por proceso.** Cada contenedor deja entrar hasta 30
+  peticiones (su pool); con N contenedores el sistema acepta hasta 30 × N a la vez. Eso es correcto
+  para evitar el bloqueo de DEF-012, porque cada proceso protege su propio pool, pero ningún
+  componente limita el total.
+- **La suma de los pools no debe superar las conexiones de PostgreSQL.** Cada contenedor puede abrir
+  hasta 30 conexiones (10 fijas más 20 extra) y PostgreSQL 16 acepta 100 por defecto
+  (`max_connections`, que el proyecto no cambia). Con 3 contenedores ya serían 90, sin contar las
+  migraciones al arrancar ni las conexiones de administración. Para más réplicas hay que bajar
+  `BD_POOL_TAMANO` y `BD_POOL_EXTRA`, subir `max_connections` o poner un agrupador de conexiones
+  como PgBouncer.
+- **El administrador inicial** se crea al arrancar: con varias réplicas que arrancan a la vez, dos
+  podrían intentar crearlo al mismo tiempo; la restricción de email único lo impide, pero una de
+  ellas registraría el error (`admin_error` en el log).
 
 ## 5. Defecto encontrado: DEF-012 (antes y después)
 
@@ -113,7 +183,7 @@ regresión CP-IT-10 y se repitieron las tres pruebas.
   peticiones se atienden a la vez y las demás esperan turno. Es un intercambio deliberado: a cambio,
   con 150 y 200 usuarios el sistema sigue respondiendo en vez de colapsar.
 - Antes de la corrección, con 200 usuarios el backend usó solo 7.6 % de CPU: estaba bloqueado, no
-  ocupado. Después usó 160 %: trabajaba al máximo de lo que permite un proceso.
+  ocupado. Después usó en promedio 160 % (137 % pasada la rampa): estaba atendiendo consultas.
 - La memoria del backend fue menor en las ejecuciones posteriores (unos 80 MiB contra 110 MiB). La
   diferencia no se analizó y no se atribuye a la corrección.
 
