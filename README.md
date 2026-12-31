@@ -9,6 +9,7 @@ Proyecto integrador de DevOps y Verificación y Validación de Software.
 backend/          API REST FastAPI (monolito modular), pruebas y Dockerfile
 frontend/         Interfaz React (Vite), pruebas Vitest, Dockerfile y configuración de Nginx
 e2e/              Pruebas de sistema con Playwright (Chromium, Firefox, WebKit y celular)
+rendimiento/      Plan JMeter, consultas y datos sintéticos de las pruebas de rendimiento
 compose*.yaml     Servicios base y ajustes de los ambientes dev, test y prod
 setup.sh run.sh test.sh   Scripts de preparación, ejecución y pruebas
 scripts/comun.sh  Funciones compartidas por los scripts
@@ -48,6 +49,18 @@ Reportes de `./test.sh`: `reportes/resumen_pruebas.md`, `backend/reportes/` (JUn
 resultado por caso), `frontend/reportes/` (JUnit y cobertura) y `e2e/reportes/` (Playwright: HTML,
 JUnit y capturas). La etapa `web` (`./test.sh web` o `scripts/pruebas_sistema.sh`) corre Playwright
 dentro de Docker contra el ambiente test.
+
+## Pruebas de rendimiento (JMeter)
+
+Con JMeter 5.6.3 en `C:\herramientas\apache-jmeter-5.6.3` (o `JMETER_HOME`) y Java:
+
+```bash
+scripts/rendimiento.sh carga     # 20 usuarios durante 3 minutos (RNF02)
+scripts/rendimiento.sh estres    # 20, 40 y 60 usuarios
+```
+
+Usa un ambiente aislado (`compose.rendimiento.yaml`, puerto 127.0.0.1:8090) con datos sintéticos.
+Resultados y análisis: [docs/rendimiento.md](docs/rendimiento.md).
 
 ## Pipeline CI/CD (GitHub Actions)
 
@@ -167,4 +180,5 @@ arrancar la API con `ADMIN_EMAIL` y `ADMIN_CLAVE`.
 - [Plan de pruebas](docs/plan_pruebas.md)
 - [Trazabilidad](docs/trazabilidad.md)
 - [Casos de prueba de sistema](docs/casos_prueba_sistema.md)
+- [Pruebas de rendimiento](docs/rendimiento.md)
 - [Defectos](docs/defectos.md)

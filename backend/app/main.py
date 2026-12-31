@@ -5,9 +5,10 @@ y cada prueba creen la aplicación con su propia configuración.
 Ejecución: uvicorn app.main:crear_app --factory
 """
 
+import asyncio
 import time
 import uuid
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -60,8 +61,14 @@ async def _middleware_registro(request: Request, call_next):
     id_peticion = request.headers.get("X-Request-ID") or uuid.uuid4().hex
     marca = id_peticion_actual.set(id_peticion)
     inicio = time.perf_counter()
+    # DEF-012: control de admisión. Como mucho entran a la vez tantas peticiones como
+    # conexiones tiene el pool; las demás esperan aquí, sin ocupar un hilo ni una conexión.
+    # Así ningún hilo se bloquea esperando una conexión que tiene otra petición que a su vez
+    # espera un hilo libre (bloqueo mutuo que dejaba la API sin responder bajo sobrecarga).
+    admision = getattr(request.app.state, "admision", None) or nullcontext()
     try:
-        respuesta = await call_next(request)
+        async with admision:
+            respuesta = await call_next(request)
     except Exception:
         logger.exception(
             "Error no controlado",
@@ -99,10 +106,14 @@ async def _middleware_registro(request: Request, call_next):
 def crear_app(config: Configuracion | None = None) -> FastAPI:
     config = config or Configuracion()
     configurar_registro(config.log_nivel)
-    motor = crear_motor(config.database_url)
+    motor = crear_motor(
+        config.database_url, config.bd_pool_tamano, config.bd_pool_extra, config.bd_pool_espera_s
+    )
 
     @asynccontextmanager
     async def ciclo_de_vida(app: FastAPI):
+        # El semáforo se crea aquí, dentro del bucle de eventos que atenderá las peticiones
+        app.state.admision = asyncio.Semaphore(config.bd_pool_tamano + config.bd_pool_extra)
         _crear_admin_inicial(app)
         logger.info("Aplicación iniciada", extra={"evento": "inicio"})
         yield

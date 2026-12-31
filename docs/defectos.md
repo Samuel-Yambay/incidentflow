@@ -19,6 +19,7 @@ agregó una defensa y se verificó, pero la causa no se demostró.
 | DEF-009 | El resumen decía "Imágenes publicadas" aunque la publicación fallara | Media | Pipeline, reporte | Cerrado | 2026-12-28 |
 | DEF-010 | Tras iniciar sesión, a veces no se volvía a la página protegida que se había pedido | Media | Frontend, pantalla de login (RF02) | Cerrado | 2026-12-31 |
 | DEF-011 | Las tablas con desplazamiento horizontal no se podían enfocar ni desplazar con el teclado | Media | Frontend, accesibilidad (usabilidad) | Cerrado | 2026-12-31 |
+| DEF-012 | Con 150 usuarios o más la API se bloqueaba (pool de hilos contra pool de conexiones) y fallaban las consultas | Alta | Backend, concurrencia (RNF01, RNF02) | Cerrado | 2026-12-31 |
 
 ## Detalle
 
@@ -199,3 +200,17 @@ El caso de fallo se verificó en local; en GitHub no ha vuelto a fallar la publi
 | Estado | Cerrado |
 | Acción correctiva | Componente común `ContenedorTabla` (`frontend/src/componentes/comunes.jsx`) con `tabIndex={0}`, `role="region"` y `aria-label`, usado en el listado ("Listado de incidencias") y en el historial ("Historial de cambios"), y contorno visible al enfocarlo. Pruebas de regresión en Vitest: CP-FE-07 (historial) y CP-FE-09 (listado). |
 | Verificación | Sin la corrección, las 2 pruebas de regresión fallan. Con la corrección pasan, y CP-ST-08 aprueba en los cuatro proyectos (Chromium, Firefox, WebKit y celular). |
+
+### DEF-012: bajo sobrecarga la API se bloqueaba por el pool de hilos contra el pool de conexiones
+
+| Campo | Valor |
+|---|---|
+| Descripción | Con 150 usuarios concurrentes o más consultando el listado, la API dejaba de responder: las peticiones esperaban 30 s y terminaban en error, y el rendimiento caía en lugar de estabilizarse. Al terminar la carga, `/health` siguió sin responder unos 4 minutos y Docker marcó el backend como `unhealthy`. RNF02 (20 usuarios) sí se cumplía. |
+| Severidad | Alta: una carga mayor a la prevista deja el servicio sin respuesta (RNF01), aunque se recupera solo al bajar la carga. |
+| Pasos para reproducir | 1. `scripts/rendimiento.sh niveles 100 150 200` con el código del commit `75f1a15`. 2. Revisar el nivel de 150 usuarios. 3. Durante la carga, en PostgreSQL: `SELECT state, count(*) FROM pg_stat_activity GROUP BY state`. |
+| Resultado esperado | Con más carga, el tiempo de respuesta crece y el throughput se estabiliza, sin errores masivos ni bloqueo. |
+| Resultado obtenido | 150 usuarios: 10.97 % de errores (385 timeouts de 30 s en JMeter y 215 respuestas 504 de Nginx), p95 de 30 002 ms y throughput de 27.8 consultas/s (con 100 usuarios eran 60.1). 200 usuarios: 100 % de errores, los 200 inicios de sesión fallidos y CPU del backend casi en reposo (7.6 %), señal de bloqueo y no de falta de CPU. El backend registró 584 veces `QueuePool limit of size 10 overflow 20 reached, connection timed out` y PostgreSQL mostraba 30 conexiones `idle in transaction`. Evidencia: `docs/evidencias/rendimiento/informes_html/antes-DEF-012-extra-150-usuarios/`. |
+| Estado | Cerrado |
+| Causa | FastAPI ejecuta cada dependencia síncrona en un hilo del threadpool (40 hilos). Una petición autenticada lee el usuario (toma una conexión del pool, que tiene 30) y luego espera un hilo libre para el paso siguiente, sin soltar la conexión. Con suficiente concurrencia, los 40 hilos quedan bloqueados esperando una conexión, y las 30 conexiones quedan en manos de peticiones que esperan un hilo: bloqueo mutuo que solo se deshace cuando vence la espera de 30 s del pool, mientras siguen llegando peticiones nuevas. |
+| Acción correctiva | Control de admisión en `app/main.py`: un semáforo asíncrono deja entrar a la vez como mucho tantas peticiones como conexiones tiene el pool (`bd_pool_tamano + bd_pool_extra` = 30); las demás esperan en el bucle de eventos sin ocupar hilo ni conexión. El tamaño del pool pasó a la configuración (`app/nucleo/config.py`, `app/nucleo/bd.py`). Prueba de regresión CP-IT-10 (`tests/integracion/test_concurrencia.py`): 1 conexión, 2 hilos y 12 peticiones simultáneas. |
+| Verificación | CP-IT-10 falla 3 de 3 veces sin la corrección (respuestas 500 por `TimeoutError` del pool) y pasa 3 de 3 con ella; el backend completo, 199 de 199 con 98.3 % de cobertura. Repetición con JMeter: 150 usuarios, 0 % de errores, p95 de 718 ms y 77.5 consultas/s; 200 usuarios, 0 % de errores, p95 de 1250 ms y 82.2 consultas/s; el backend siguió `healthy`. Costo: con 100 usuarios el p95 pasó de 216 a 424 ms, porque ahora las peticiones esperan turno en vez de entrar todas a la vez. Detalle en `docs/rendimiento.md`. |

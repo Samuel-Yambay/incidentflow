@@ -1,0 +1,40 @@
+# Ambiente de RENDIMIENTO (JMeter): mismas imágenes y límites de memoria que producción,
+# pero con nombre de proyecto, base de datos, volumen y puerto propios. No toca los datos
+# de dev ni de prod. Lo levanta y lo usa scripts/rendimiento.sh.
+#   docker compose -f compose.yaml -f compose.rendimiento.yaml --env-file .env.rendimiento up -d --wait
+name: incidentflow-rendimiento
+
+services:
+  db:
+    restart: unless-stopped
+    volumes:
+      - datos-rendimiento:/var/lib/postgresql/data
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  backend:
+    build:
+      target: prod
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  frontend:
+    build:
+      target: prod
+    restart: unless-stopped
+    ports:
+      # Solo en este equipo: JMeter entra por Nginx, igual que un navegador
+      - "127.0.0.1:${FRONTEND_PUERTO:-8090}:80"
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
+volumes:
+  # Solo datos sintéticos de las pruebas de rendimiento
+  datos-rendimiento:

@@ -18,6 +18,11 @@ class Configuracion(BaseSettings):
 
     # Base de datos. Ejemplo: postgresql+psycopg://usuario:clave@db:5432/incidentflow
     database_url: str
+    # Pool de conexiones por proceso: conexiones fijas, extra bajo demanda y espera máxima.
+    # El control de admisión (app/main.py) usa tamano + extra como límite de peticiones simultáneas.
+    bd_pool_tamano: int = Field(default=10, ge=1, le=100)
+    bd_pool_extra: int = Field(default=20, ge=0, le=100)
+    bd_pool_espera_s: float = Field(default=30, gt=0, le=120)
 
     # Autenticación
     jwt_secret: str = Field(min_length=32)

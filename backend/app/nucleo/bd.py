@@ -11,14 +11,15 @@ class Base(DeclarativeBase):
     """Clase base de todos los modelos (tablas) SQLAlchemy."""
 
 
-def crear_motor(url: str) -> Engine:
+def crear_motor(url: str, tamano: int = 10, extra: int = 20, espera_s: float = 30) -> Engine:
     # pool_pre_ping detecta conexiones caídas (por ejemplo tras reiniciar la BD)
     # connect_timeout evita que /health se quede colgado si la BD no responde
     return create_engine(
         url,
         pool_pre_ping=True,
-        pool_size=10,
-        max_overflow=20,
+        pool_size=tamano,
+        max_overflow=extra,
+        pool_timeout=espera_s,
         connect_args={"connect_timeout": 3},
     )
 
