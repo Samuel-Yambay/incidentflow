@@ -11,15 +11,16 @@ Windows desde cero, cómo trabajar con git y qué falta. Última actualización:
 | 2 | Backend con pruebas | Aprobada | 198 pruebas pytest aprobadas, 98.3 % de cobertura (líneas y ramas) |
 | 3 | Frontend React | Aprobada | 57 pruebas Vitest aprobadas, 84.5 % de líneas |
 | 4 | Docker, tres ambientes y scripts | Aprobada | `./test.sh` con 4 de 4 etapas aprobadas; dev y prod `healthy` |
-| 5 | Pipeline CI/CD | En curso | 5 de 5 trabajos en verde en `main` (https://github.com/Samuel-Yambay/incidentflow/actions/runs/52295737689); imágenes en GHCR. Bloqueo demostrado con el pull request #5 (en rojo). Falta confirmar el verde tras la corrección |
+| 5 | Pipeline CI/CD | En curso | 5 de 5 trabajos en verde en `main` (https://github.com/Samuel-Yambay/incidentflow/actions/runs/52295737689); imágenes en GHCR. Bloqueo demostrado con el pull request #5: en rojo con la prueba fallida y en verde tras corregirla |
 | 6 | Pruebas de sistema, JMeter, monitoreo y fallo controlado | Pendiente | |
 | 7 | Evidencias para el informe | Pendiente | |
 
 **Punto exacto donde quedamos:** el pipeline está en verde en `main` (merge `796ef3f` del pull
 request #4) y esta guía se probó desde un clon limpio. La demostración de bloqueo está hecha: el pull
-request #5 (https://github.com/Samuel-Yambay/incidentflow/pull/5) con una prueba fallida a propósito quedó en rojo y GitHub impidió fusionarlo. La
-prueba ya se corrigió en la misma rama; falta confirmar que el pipeline vuelve a verde y cerrar la
-etapa 5. La etapa 6 todavía no empieza.
+request #5 (https://github.com/Samuel-Yambay/incidentflow/pull/5) con una prueba fallida a propósito quedó en rojo y GitHub impidió fusionarlo. Tras
+corregir la prueba en la misma rama, el pipeline volvió a verde (https://github.com/Samuel-Yambay/incidentflow/actions/runs/53024270541) y la fusión se
+desbloqueó. El #5 no se fusiona porque era solo una demostración. Falta llevar esta documentación
+a `main` por pull request y cerrar la etapa 5. La etapa 6 todavía no empieza.
 
 Defectos reales registrados: 9, todos cerrados; DEF-008 como mitigado, porque su causa no se demostró
 (ver `docs/defectos.md`).
@@ -146,7 +147,7 @@ GitHub lo hace cumplir con la regla de rama **"proteger-main"**:
 - No se puede hacer force push a `main`.
 
 Así se comprobó con el pull request #5: tenía una prueba que fallaba a propósito, el trabajo 2
-falló y GitHub bloqueó la fusión (ver `docs/trazabilidad.md`, CP-DV-04).
+falló y GitHub bloqueó la fusión; al corregirla, los trabajos 1 a 4 pasaron y la fusión se desbloqueó (ver `docs/trazabilidad.md`, CP-DV-04).
 
 ```bash
 git switch main
