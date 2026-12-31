@@ -19,6 +19,10 @@ En revisión, Hecho) enlazado a issues del repositorio, para que cada historia q
 
 ## 2. Roles
 
+**Propuesta por confirmar con el grupo.** Los roles y los responsables de las tareas pendientes
+son una propuesta inicial; el grupo debe confirmarlos o ajustarlos en su próxima reunión, y esa
+decisión se registrará en el acta correspondiente (TT17).
+
 | Integrante | Rol | Responsabilidades |
 |---|---|---|
 | Samuel Yambay | Líder técnico y DevOps | Decisiones técnicas, Docker, ambientes, scripts, pipeline, monitoreo y fallo controlado |

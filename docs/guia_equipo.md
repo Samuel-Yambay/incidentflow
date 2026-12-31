@@ -227,6 +227,8 @@ docker ps --format "table {{.Names}}\t{{.Ports}}"
 
 ## 9. Tareas pendientes para repartir
 
+Los responsables son una propuesta por confirmar con el grupo (ver `docs/backlog.md`, sección 2).
+
 | Tarea | Etapa | Responsable |
 |---|---|---|
 | Registrar las reuniones reales (planificación, revisión, retrospectiva) en `docs/seguimiento.md` (TT17) | Todas | Bryan Caguana (Scrum Master) |

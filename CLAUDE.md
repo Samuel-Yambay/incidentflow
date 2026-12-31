@@ -6,7 +6,7 @@ La fuente de verdad es `PROYECTO INTEGRADOR DE FIN DE CURSO.pdf` en la raíz del
 
 ## Datos del grupo
 
-- Integrantes y roles: Samuel Yambay (líder técnico y DevOps), Bryan Caguana (Scrum Master),
+- Integrantes y roles (propuesta por confirmar con el grupo): Samuel Yambay (líder técnico y DevOps), Bryan Caguana (Scrum Master),
   Walter Reyes (pruebas de rendimiento), Evelin Parra (pruebas de sistema),
   Jonathan Lizano (Product Owner y documentación).
 - Fecha de entrega: no definida; los sprints no llevan fechas estimadas.
