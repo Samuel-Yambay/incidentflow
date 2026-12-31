@@ -1,7 +1,8 @@
 # Registro de defectos de IncidentFlow
 
 Solo se registran defectos reales detectados en ejecuciones. Severidad: Crítica, Alta, Media, Baja.
-Estado: Abierto, En corrección, Corregido, Verificado, Cerrado.
+Estado: Abierto, En corrección, Corregido, Verificado, Cerrado. "Cerrado (mitigado)" indica que se
+agregó una defensa y se verificó, pero la causa no se demostró.
 
 ## Resumen
 
@@ -14,8 +15,8 @@ Estado: Abierto, En corrección, Corregido, Verificado, Cerrado.
 | DEF-005 | test.sh no podía leer las respuestas HTTP en Git Bash (falso negativo) | Media | Scripts de pruebas | Cerrado | 2026-12-28 |
 | DEF-006 | Las rutas inexistentes respondían `{"detail"}` en lugar del formato de error del proyecto | Baja | Backend, manejo de errores | Cerrado | 2026-12-28 |
 | DEF-007 | Carrera de `grep -q` en tuberías con `pipefail` (falsos fallos intermitentes) | Media | Scripts (salud y verificación) | Cerrado | 2026-12-28 |
-| DEF-008 | Rechazo intermitente de GHCR (`denied`) al publicar; causa no demostrada | Media | Pipeline, entrega controlada | En corrección | 2026-12-28 |
-| DEF-009 | El resumen decía "Imágenes publicadas" aunque la publicación fallara | Media | Pipeline, reporte | En corrección | 2026-12-28 |
+| DEF-008 | Rechazo intermitente de GHCR (`denied`) al publicar; causa no demostrada | Media | Pipeline, entrega controlada | Cerrado (mitigado) | 2026-12-28 |
+| DEF-009 | El resumen decía "Imágenes publicadas" aunque la publicación fallara | Media | Pipeline, reporte | Cerrado | 2026-12-28 |
 
 ## Detalle
 
@@ -122,7 +123,7 @@ Estado: Abierto, En corrección, Corregido, Verificado, Cerrado.
 | Pasos para reproducir | No se puede reproducir a voluntad: el mismo trabajo, con el mismo código, falló una vez y pasó la siguiente. |
 | Resultado esperado | Imágenes `incidentflow-backend` e `incidentflow-frontend` publicadas en GHCR con las etiquetas del commit y `latest`. |
 | Resultado obtenido | Intento 1: `be125f03e30b: Pushed`, `95e67d9a68c4: Pushed`, `error from registry: denied`, código de salida 1. Tras el intento 2, una consulta anónima a GHCR muestra las dos imágenes con las etiquetas `22f372a` y `latest`. |
-| Estado | En corrección (rama `fix/publicacion-ghcr`). Se cierra cuando el cambio llegue a `main` y el trabajo 5 termine bien. |
+| Estado | Cerrado (mitigado). Fallo intermitente con causa no demostrada; la defensa (reintentos) está en `main` y el trabajo 5 terminó bien. |
 
 **Causa: no demostrada.** El registro solo dice `denied`, sin motivo. Entre los dos intentos no
 cambió el código, el workflow, los permisos ni la configuración del paquete, así que el rechazo
@@ -137,6 +138,14 @@ el paso termina en rojo con un error (`::error`). Probado en local con `docker` 
 fallos y éxito (código 0, dos avisos) y tres fallos (código 1, error). No se quitó la aprobación
 manual ni se cambió el `GITHUB_TOKEN`.
 
+**Verificación:** el cambio llegó a `main` con el pull request #4 (merge `796ef3f`). En la ejecución
+https://github.com/Samuel-Yambay/incidentflow/actions/runs/52295737689 los 5 trabajos terminaron en `success` y el trabajo 5 publicó las dos imágenes
+(GHCR muestra la etiqueta `796ef3f` en `incidentflow-backend` e `incidentflow-frontend`).
+**En esa ejecución no se usó ningún reintento:** cada reintento deja una anotación `::warning` y la
+API pública de GitHub no muestra ninguna anotación en sus 5 trabajos (la misma consulta sí muestra
+la anotación de error del intento fallido anterior, así que la consulta funciona). Por eso los
+reintentos están probados solo en local; en GitHub no se han necesitado todavía.
+
 ### DEF-009: el resumen del trabajo 5 decía "Imágenes publicadas" aunque la publicación fallara
 
 | Campo | Valor |
@@ -147,7 +156,7 @@ manual ni se cambió el `GITHUB_TOKEN`.
 | Pasos para reproducir | 1. Hacer que falle `docker push` en el trabajo 5. 2. Abrir el resumen de la ejecución. |
 | Resultado esperado | El resumen indica que la publicación falló. |
 | Resultado obtenido | El resumen mostraba "## Imágenes publicadas". |
-| Estado | En corrección (rama `fix/publicacion-ghcr`). Se cierra cuando el cambio llegue a `main`. |
+| Estado | Cerrado. Verificado en `main` (ejecución https://github.com/Samuel-Yambay/incidentflow/actions/runs/52295737689). |
 
 **Causa (demostrada en el código):** el script escribía el título en `$GITHUB_STEP_SUMMARY` antes
 del primer `docker push`; cuando el push fallaba, el título ya estaba escrito.
@@ -157,3 +166,7 @@ aparte con `if: always()` escribe el resumen según el resultado del paso de pub
 "Imágenes publicadas" si ese paso terminó en `success`; si no, dice "Publicación en GHCR fallida"
 y lista lo que alcanzó a publicarse. Probado en local con los tres resultados posibles (éxito,
 fallo y paso no ejecutado).
+
+**Verificación:** en la ejecución https://github.com/Samuel-Yambay/incidentflow/actions/runs/52295737689 (merge `796ef3f`), el paso de publicación terminó en
+`success` y el paso aparte "Resumen de la entrega" escribió "Imágenes publicadas" después de él.
+El caso de fallo se verificó en local; en GitHub no ha vuelto a fallar la publicación.

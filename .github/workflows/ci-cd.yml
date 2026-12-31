@@ -151,12 +151,17 @@ jobs:
           {
             echo "## Pruebas automatizadas"
             if [ -f backend/reportes/cobertura.xml ]; then
-              tasa=$(grep -o 'line-rate="[0-9.]*"' backend/reportes/cobertura.xml | head -1 | grep -o '[0-9.]*')
-              echo "- Cobertura de líneas del backend: $(awk "BEGIN {printf \"%.1f\", $tasa * 100}") %"
+              # Misma cifra que compara fail_under: líneas y ramas juntas (branch = true)
+              attr() { grep -o "$1=\"[0-9]*\"" backend/reportes/cobertura.xml | head -1 | grep -o '[0-9]*'; }
+              lv=$(attr lines-valid); lc=$(attr lines-covered); bv=$(attr branches-valid); bc=$(attr branches-covered)
+              awk -v lv="$lv" -v lc="$lc" -v bv="$bv" -v bc="$bc" 'BEGIN {
+                printf "- Cobertura del backend: %.1f %% (líneas y ramas, umbral 80 %%)\n", (lc + bc) * 100 / (lv + bv)
+                printf "  - Solo líneas: %.1f %% (%d de %d); solo ramas: %.1f %% (%d de %d)\n", lc * 100 / lv, lc, lv, bc * 100 / bv, bc, bv
+              }'
             fi
             if [ -f frontend/reportes/cobertura/coverage-summary.json ]; then
               lineas=$(node -p "require('./frontend/reportes/cobertura/coverage-summary.json').total.lines.pct")
-              echo "- Cobertura de líneas del frontend: $lineas %"
+              echo "- Cobertura del frontend: $lineas % (líneas, umbral 80 %)"
             fi
             echo
             [ -f backend/reportes/casos_prueba.md ] && cat backend/reportes/casos_prueba.md
