@@ -16,9 +16,9 @@ para los casos de sistema; los demás casos documentan su procedimiento en el c�
 | CP-NL | Negativas y valores límite | 4 | 8 |
 | CP-OO | Software orientado a objetos | 3 | 5 |
 | CP-PR | Rendimiento (carga y estrés) | Actividad 6 | 2 |
-| CP-DV | Despliegue, monitoreo y automatización | Actividad 7 DevOps | 6 |
-| CP-FE | Frontend: componentes y páginas (Vitest) | Complemento | 10 |
-| **Total** | | **25** | **67** |
+| CP-DV | Despliegue, monitoreo y automatización | Actividad 7 DevOps | 8 |
+| CP-FE | Frontend: componentes y páginas (Vitest) | Complemento | 11 |
+| **Total** | | **25** | **70** |
 
 ## 2. Matriz requisito a casos
 
@@ -40,18 +40,18 @@ para los casos de sistema; los demás casos documentan su procedimiento en el c�
 | RN4 | Asignar solo a usuario registrado | CP-UT-10, CP-NL-05, CP-OO-02 |
 | RN5 | Fecha de resolución no anterior al registro | CP-NL-06, CP-OO-04, CP-FE-07 |
 | RN6 | Solo admin elimina | CP-UT-07, CP-IT-05, CP-NL-07, CP-FE-07 |
-| RNF01 | Disponibilidad | CP-DV-01, CP-DV-02, CP-PR-01, CP-PR-02, CP-IT-10 |
+| RNF01 | Disponibilidad | CP-DV-01, CP-DV-02, CP-DV-07, CP-DV-08, CP-PR-01, CP-PR-02, CP-IT-10, CP-FE-11 |
 | RNF02 | Rendimiento p95 < 2 s | CP-PR-01, CP-PR-02 |
 | RNF03 | Hash de contraseñas | CP-UT-06, CP-ST-09 |
 | RNF04 | Portabilidad con Docker | CP-IT-09, CP-DV-05 |
 | RNF05 | Mantenibilidad modular | CP-DV-06, CP-OO-01 a CP-OO-05 |
 | RNF06 | Pruebas automáticas en CI | CP-DV-04 |
 | RNF07 | Trazabilidad | Este documento, verificado en cada revisión de sprint |
-| RNF08 | Monitoreo con registros | CP-UT-14, CP-DV-01, CP-DV-02, CP-DV-03 |
+| RNF08 | Monitoreo con registros | CP-UT-14, CP-DV-01, CP-DV-02, CP-DV-03, CP-DV-07 |
 | Compatibilidad web | Actividad 5 V&V | CP-ST-07 y toda la suite CP-ST en Chromium, Firefox, WebKit y celular |
 | Usabilidad | Actividad 5 V&V | CP-ST-08, CP-ST-10, CP-FE-05 |
 | Seguridad básica | Actividad 5 V&V | CP-ST-04, CP-ST-05, CP-ST-09, CP-ST-11 |
-| Manejo de errores | Actividad 5 V&V | CP-ST-03, CP-ST-12 |
+| Manejo de errores | Actividad 5 V&V | CP-ST-03, CP-ST-12, CP-DV-07, CP-FE-11 |
 | Ejemplos 1 a 5 de la Actividad 5 | Actividad 5 V&V | Ejemplo 1: CP-ST-01; 2: CP-ST-02; 3: CP-ST-03; 4: CP-ST-04; 5: CP-ST-10 |
 
 ## 3. Casos de prueba previstos
@@ -145,11 +145,13 @@ Resultado por navegador y capturas en `docs/evidencias/pruebas_sistema/`; detall
 | ID | Req. | Objetivo | Resultado esperado | Resultado obtenido | Estado |
 |---|---|---|---|---|---|
 | CP-DV-01 | RNF01, RNF08 | `/health` refleja el estado real | 200 con BD activa; 503 con BD detenida | 2 de 2 pruebas automatizadas aprobadas | Aprobado |
-| CP-DV-02 | RNF01, RNF08 | Fallo controlado: detener servicio, detectar, restaurar y verificar | Fallo visible en `/health` y logs; recuperación verificada | Pendiente de ejecución | Pendiente |
+| CP-DV-02 | RNF01, RNF08 | Fallo controlado: detener servicio, detectar, restaurar y verificar | Fallo visible en `/health` y logs; recuperación verificada | `scripts/fallo_controlado.sh ambos --completo --capturas` en prod: BD detenida detectada en 4.8 s (503), recuperada en 2.5 s; backend detenido detectado en 5.5 s (502), recuperado en 5.4 s; logs con `bd_no_disponible` y errores de Nginx; Docker no reinicia lo detenido a mano; sesión, incidencia de control y total de incidencias intactos. Demostración en vivo: 64.7 s. Ver `docs/fallo_controlado.md` | Aprobado |
 | CP-DV-03 | RNF08 | Los errores quedan registrados con `request_id` | Log JSON con nivel ERROR, ruta y traza | 4 de 4 pruebas automatizadas aprobadas | Aprobado |
 | CP-DV-04 | RNF06 | El pipeline ejecuta las pruebas en cada push | Ejecución en GitHub Actions con reporte | Ejecución https://github.com/Samuel-Yambay/incidentflow/actions/runs/52295737689 (push a `main`, merge `796ef3f`): 5 de 5 trabajos en `success`; pytest 198 aprobadas, Vitest 57 aprobadas, despliegue demo verificado (6 de 6) y entrega a GHCR con aprobación manual. Demostración de bloqueo (https://github.com/Samuel-Yambay/incidentflow/pull/5, ejecución https://github.com/Samuel-Yambay/incidentflow/actions/runs/52298379223): con una prueba que fallaba a propósito, el trabajo 2 falló, los trabajos 3 y 5 se omitieron, el 4 terminó en rojo y la regla "proteger-main" bloqueó la fusión. La prueba se corrigió en la misma rama (commit `4e7eeab`) y la ejecución https://github.com/Samuel-Yambay/incidentflow/actions/runs/53024270541 dejó los trabajos 1 a 4 en `success` (el 5 se omite en pull requests) y la fusión desbloqueada. El #5 no se fusiona porque es solo una demostración; se cerró sin fusionar el 2026-12-31 a las 19:25:34 UTC (comprobado en la API pública: `state: closed`, `merged: false`); la rama `demo/pipeline-bloquea-prueba-fallida` se conserva como evidencia | Aprobado |
 | CP-DV-05 | RNF04 | Despliegue limpio con `docker compose up -d` | Tres servicios `healthy` | `./run.sh prod` y `./run.sh dev`: db, backend y frontend `healthy`, `/health` 200; los datos persisten tras `detener` e `iniciar` | Aprobado |
 | CP-DV-06 | RNF05 | Análisis estático y estructura modular | `ruff`, ESLint, ShellCheck y actionlint sin errores | Trabajo 1 de la ejecución https://github.com/Samuel-Yambay/incidentflow/actions/runs/52295737689: ruff, ESLint, ShellCheck y validación de Compose en `success`. actionlint se ejecuta en local (sin errores). ShellCheck encontró DEF-007, ya corregido | Aprobado |
+| CP-DV-07 | RNF01, RNF08 | Con la BD caída la API informa indisponibilidad temporal | 503 `servicio_no_disponible` con `Retry-After`, log `bd_no_disponible` y sin `error_interno` | 1 de 1 prueba automatizada aprobada; sin la corrección de DEF-013 falla | Aprobado |
+| CP-DV-08 | RNF01 | Nginx encuentra al backend si este vuelve con otra IP | `/health` 200 a través de Nginx en cuanto el backend está `healthy` | `scripts/fallo_controlado.sh ip`: backend de `172.21.0.6` a `172.21.0.7`, `/health` 200 a los 8.9 s; sin la corrección de DEF-014 seguía en 502 a los 46.2 s | Aprobado |
 
 ### 3.8 Frontend (Vitest, Testing Library y jsdom)
 
@@ -169,6 +171,7 @@ las pruebas de sistema (CP-ST), que se ejecutan con Playwright contra el ambient
 | CP-FE-08 | RF10 | Panel de indicadores | Cifras y porcentajes iguales a los datos | 1 de 1 pruebas automatizadas aprobadas | Aprobado |
 | CP-FE-09 | RF04, RF08 | Listado y filtros | Filtro enviado a la API y guardado en la URL; vuelve a página 1; mensajes de vacío y sin conexión | 5 de 5 pruebas automatizadas aprobadas (incluye la regresión de DEF-011) | Aprobado |
 | CP-FE-10 | RF01, RF03 | Registro y nueva incidencia | Registro inválido no llama al servidor; email duplicado informado; creación lleva al detalle | 4 de 4 pruebas automatizadas aprobadas | Aprobado |
+| CP-FE-11 | RNF01 | Servicio no disponible | Un 502, 503 o 504 sin JSON (página de Nginx) muestra "El servicio no está disponible temporalmente..."; un 503 con detalle del backend conserva ese detalle | 4 de 4 pruebas automatizadas aprobadas; sin la corrección de DEF-013 fallan 3 | Aprobado |
 
 ## 4. Cobertura de requisitos
 
@@ -192,6 +195,9 @@ de ahí salen las columnas "Resultado obtenido" y "Estado" de este documento.
 | 2026-12-31 | 6, pruebas de sistema web | `./test.sh` completo con la etapa nueva `web` (Playwright 1.66.1 en `mcr.microsoft.com/playwright:v1.66.1-noble`, red interna del ambiente test) | 5 de 5 etapas aprobadas; backend 198 aprobadas; frontend 61 aprobadas; Playwright 44 de 44 (11 casos CP-ST por Chromium, Firefox, WebKit y celular); CP-ST-05 40 de 40 en 10 repeticiones por proyecto. Se encontraron y cerraron DEF-010 y DEF-011. Evidencia en `docs/evidencias/pruebas_sistema/` | Backend 98.3 %; frontend 84.5 % |
 | 2026-12-31 | 6, rendimiento antes de DEF-012 | `scripts/rendimiento.sh carga`, `estres` y `niveles 100 150 200` (JMeter 5.6.3, ambiente `incidentflow-rendimiento`, commit `75f1a15`) | Carga 20: p95 41 ms, 0 % de errores. Estrés 20/40/60: p95 38/72/88 ms, 0 %. Extra 100: p95 216 ms, 0 %; 150: 10.97 % de errores; 200: 100 % de errores (DEF-012) | No aplica |
 | 2026-12-31 | 6, rendimiento después de DEF-012 | Mismos comandos con el control de admisión; backend 199 pruebas (CP-IT-10 nueva) | Carga 20: p95 49 ms, 0 %. Estrés 20/40/60: p95 45/56/83 ms, 0 %. Extra 100/150/200: p95 424/718/1250 ms, 0 %. Evidencia en `docs/evidencias/rendimiento/` | Backend 98.3 % |
+| 2026-12-31 | 6, fallo controlado antes de DEF-013 | `scripts/fallo_controlado.sh ambos --completo --capturas` en prod | Detección 5.2 s (BD) y 5.5 s (backend); recuperación 3.0 y 6.1 s; datos intactos; con la BD caída la API respondió 500 "Error interno del servidor" y la interfaz "Error inesperado del servidor (504)" con el backend caído (DEF-013) | No aplica |
+| 2026-12-31 | 6, fallo controlado: escenario C | `scripts/fallo_controlado.sh ip` antes y después de corregir Nginx | Antes: 502 a los 46.2 s con el backend sano (DEF-014). Después: 200 a los 8.9 s; CP-DV-08 aprobado | No aplica |
+| 2026-12-31 | 6, fallo controlado final | Backend 200 pruebas (CP-DV-07 nueva), frontend 65 (CP-FE-11 nuevo), `./test.sh` 5 de 5 etapas con Playwright 44 de 44; `scripts/fallo_controlado.sh ambos --completo --capturas` y demostración en vivo sin opciones | Detección 4.8 y 5.5 s, recuperación 2.5 y 5.4 s, datos intactos, mensaje claro al usuario; demostración en vivo 64.7 s; reinicio automático tras la caída del proceso en 6 s; CP-DV-02 aprobado | Backend 98.3 %; frontend 84.7 % |
 
 **Cifra de cobertura del backend.** Todos los documentos usan **98.3 %**: es el total de coverage.py
 con `branch = true`, que combina líneas y ramas ((972 + 127) / (980 + 138) en la ejecución de la
@@ -207,8 +213,8 @@ rama "proteger-main" de GitHub exige los trabajos 1 a 4 para fusionar a `main`, 
 rama e impide el force push (comprobado con la API pública de reglas del repositorio). Por eso no
 figura en `docs/defectos.md`.
 
-Casos aún pendientes, por etapa:
-- Etapa 6, parte 3 (fallo controlado): CP-DV-02.
+Casos aún pendientes: ninguno de los 70 previstos. La validación con usuarios
+(`docs/validacion_usuarios.md`) está preparada y pendiente de ejecución.
 
 En la etapa 3 también se hizo una revisión exploratoria manual en el navegador, con el backend real
 y PostgreSQL. Se recorrieron el registro, el login correcto y el fallido, la creación, el filtrado,
@@ -216,5 +222,5 @@ todos los estados, RN5 con una fecha anterior, el cierre, la reapertura, la elim
 administrador, el cierre de sesión y la vista móvil de 375 px. De esa revisión salió DEF-004.
 No sustituye a los casos CP-ST, que desde la etapa 6 están automatizados con Playwright.
 
-CP-DV-01 ya se verificó a nivel de aplicación (200 con BD activa y 503 con BD caída);
-en la etapa 6 se repetirá con los contenedores. Los defectos encontrados están en `docs/defectos.md`.
+CP-DV-01 se verificó a nivel de aplicación (200 con BD activa y 503 con BD caída) y en la etapa 6
+también con los contenedores de prod, dentro de CP-DV-02. Los defectos encontrados están en `docs/defectos.md`.

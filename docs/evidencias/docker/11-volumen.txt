@@ -1,0 +1,6 @@
+# Fecha: 2026-12-31 18:45:34 -0500
+# Comando: docker volume inspect incidentflow-prod_datos-prod --format {{.Name}} creado {{.CreatedAt}} driver {{.Driver}}
+
+incidentflow-prod_datos-prod creado 2026-12-28T11:33:20Z driver local
+
+# Código de salida: 0

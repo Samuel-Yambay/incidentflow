@@ -53,7 +53,8 @@ Se mantiene vivo: se actualiza al terminar cada etapa con lo que realmente se ej
 | Integración | Ascendente (bottom up) incremental con PostgreSQL real | pytest, `TestClient` | `backend/tests/integracion` |
 | Sistema y web | Casos de uso de extremo a extremo, caja negra; funcionalidad, seguridad básica, usabilidad (axe-core, WCAG 2.1 AA), compatibilidad y manejo de errores | Playwright en Chromium, Firefox, WebKit y celular (Pixel 7), dentro de Docker contra el ambiente test | `e2e/pruebas` |
 | Rendimiento | Carga y estrés escalonado sobre un ambiente aislado con límites de producción y 3000 incidencias sintéticas | Apache JMeter 5.6.3 en modo consola (`scripts/rendimiento.sh`) | `rendimiento/` |
-| Validación | Escenarios representativos de usuarios | Manual guiada, con evidencias | `docs/validacion.md` |
+| Disponibilidad y monitoreo | Inyección de fallos controlada: detener la BD o el backend, medir detección y recuperación, verificar datos | `scripts/fallo_controlado.sh` sobre el ambiente prod | `docs/fallo_controlado.md` |
+| Validación | Escenarios representativos de usuarios | Manual guiada, con evidencias | `docs/validacion_usuarios.md` |
 
 **Por qué integración ascendente:** primero se prueba el repositorio contra PostgreSQL,
 luego el servicio y luego la API completa; al final, los contenedores entre sí. Las capas

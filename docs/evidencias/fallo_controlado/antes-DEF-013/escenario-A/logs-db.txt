@@ -1,0 +1,9 @@
+db-1  | 2026-12-31 23:01:55.204 UTC [1] LOG:  received fast shutdown request
+db-1  | 2026-12-31 23:01:55.215 UTC [1] LOG:  aborting any active transactions
+db-1  | 2026-12-31 23:01:55.218 UTC [47] FATAL:  terminating connection due to administrator command
+db-1  | 2026-12-31 23:01:55.220 UTC [355] FATAL:  terminating connection due to administrator command
+db-1  | 2026-12-31 23:01:55.244 UTC [1] LOG:  background worker "logical replication launcher" (PID 32) exited with exit code 1
+db-1  | 2026-12-31 23:01:55.250 UTC [27] LOG:  shutting down
+db-1  | 2026-12-31 23:01:55.254 UTC [27] LOG:  checkpoint starting: shutdown immediate
+db-1  | 2026-12-31 23:01:55.312 UTC [27] LOG:  checkpoint complete: wrote 29 buffers (0.2%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.036 s, sync=0.011 s, total=0.063 s; sync files=21, longest=0.006 s, average=0.001 s; distance=5 kB, estimate=5 kB; lsn=0/19AB048, redo lsn=0/19AB048
+db-1  | 2026-12-31 23:01:55.322 UTC [1] LOG:  database system is shut down

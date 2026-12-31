@@ -1,0 +1,15 @@
+
+== Fallo controlado en el ambiente prod (http://localhost:8088) ==
+
+== Escenario C: el backend vuelve con otra dirección IP (regresión de DEF-014) ==
+18:23:15 IP del backend: 172.21.0.6. docker stop incidentflow-prod-backend-1
+Contenedor temporal incidentflow-prod-ocupa-ip-1 con IP 172.21.0.4
+Contenedor temporal incidentflow-prod-ocupa-ip-2 con IP 172.21.0.5
+Contenedor temporal incidentflow-prod-ocupa-ip-3 con IP 172.21.0.6
+18:23:21 docker compose start backend: nueva IP 172.21.0.7
+18:23:28 Docker marca el backend healthy
+18:23:28 /health a través de Nginx -> 200 {"estado":"ok","bd":"ok","version":"1.0.0","entorno":"produccion","tiempo_activo_s":3.9} 
+[OK] Nginx llega al backend con su nueva IP (/health 200 a los 8.9 s)
+[OK] Todas las comprobaciones pasaron
+[OK] Sistema restaurado: /health 200
+Evidencia en: reportes/fallo_controlado/20261231-182309

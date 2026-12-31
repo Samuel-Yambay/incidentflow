@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 
 from app.main import crear_app
 from app.nucleo.config import Configuracion
+from app.nucleo.manejadores import MENSAJE_NO_DISPONIBLE
 from app.nucleo.registro import FormateadorJSON, _forzar_utf8
 
 
@@ -62,6 +63,31 @@ def test_health_responde_503_si_la_bd_no_esta_disponible(caplog):
     assert respuesta.json()["estado"] == "degradado"
     assert respuesta.json()["bd"] == "error"
     assert any(getattr(r, "evento", None) == "bd_no_disponible" for r in caplog.records)
+
+
+@pytest.mark.unitaria
+@pytest.mark.caso("CP-DV-07")
+def test_api_responde_503_con_mensaje_claro_si_la_bd_no_esta_disponible(caplog):
+    """Regresión de DEF-013: con la BD caída la API respondía 500 "Error interno del
+    servidor" y lo registraba como error no controlado."""
+    config = Configuracion(
+        entorno="pruebas",
+        database_url="postgresql+psycopg://nadie:nada@127.0.0.1:1/incidentflow_pruebas",
+        jwt_secret=secrets.token_urlsafe(48),
+    )
+
+    with caplog.at_level(logging.INFO, logger="incidentflow"), TestClient(crear_app(config)) as c:
+        respuesta = c.post(
+            "/api/auth/login", json={"email": "alguien@example.com", "clave": "una-clave-larga"}
+        )
+
+    assert respuesta.status_code == 503
+    assert respuesta.headers["Retry-After"] == "30"
+    assert respuesta.json() == {"error": "servicio_no_disponible", "detalle": MENSAJE_NO_DISPONIBLE}
+    assert "temporalmente" in MENSAJE_NO_DISPONIBLE
+    eventos = [getattr(r, "evento", None) for r in caplog.records]
+    assert "bd_no_disponible" in eventos
+    assert "error_interno" not in eventos
 
 
 @pytest.mark.integracion

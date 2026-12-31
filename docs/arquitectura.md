@@ -235,6 +235,7 @@ añaden `"campos"` con el detalle por campo.
 | 409 | Choca con el estado actual | `incidencia_cerrada`, `transicion_invalida`, `email_duplicado` |
 | 422 | Datos inválidos | `titulo_invalido`, `prioridad_invalida`, `fecha_resolucion_invalida`, `validacion` |
 | 500 | Error no controlado (queda en el log con su traza y `request_id`) | `interno` |
+| 503 | La base de datos no está disponible (DEF-013); incluye `Retry-After: 30` | `servicio_no_disponible` |
 
 ### Roles
 - **usuario**: crea incidencias, consulta, modifica las que creó o tiene asignadas.
@@ -259,9 +260,15 @@ añaden `"campos"` con el detalle por campo.
   duración en ms, usuario. Los errores incluyen la traza. Se consultan con `docker compose logs`.
 - **Métricas básicas** en memoria expuestas en `/api/metricas`: total de peticiones, errores 4xx y 5xx,
   latencia media y percentil 95 por ruta, tiempo activo.
-- **Fallo controlado**: script que detiene la BD o el backend, muestra cómo `/health` y los logs
-  detectan el fallo, restaura el servicio y verifica la recuperación. Política `restart: unless-stopped`
-  en producción.
+- **Fallo controlado** (`scripts/fallo_controlado.sh`, CP-DV-02): detiene la BD o el backend, mide
+  cuánto tarda `/health` en detectarlo, muestra lo que ve el usuario y los logs, restaura el servicio
+  y verifica que los datos siguen. Resultados y análisis en `docs/fallo_controlado.md`.
+- **Qué se recupera solo**: si la BD vuelve, el backend reconecta sin reiniciarse (el pool abre
+  conexiones nuevas); si el backend vuelve, Nginx lo encuentra aunque cambie de IP, porque resuelve
+  el nombre con el DNS interno de Docker cada 10 s como mucho (DEF-014). **Qué necesita
+  intervención**: `restart: unless-stopped` reinicia un contenedor que termina por error, pero no
+  uno detenido a mano ni uno `unhealthy`; ahí hay que encenderlo (`docker compose start`, o
+  `./run.sh prod`).
 
 ## 7. Ambientes (Actividad 3 DevOps)
 
@@ -363,73 +370,100 @@ Decisiones:
 - **Dependabot** (`.github/dependabot.yml`) propone cada semana actualizaciones de pip, npm, imágenes
   Docker y acciones; cada propuesta pasa por este mismo pipeline.
 
-## 10. Estructura de carpetas propuesta
+## 10. Estructura de carpetas
+
+Estructura real del repositorio al cerrar la etapa 6 (archivos versionados en git). En la etapa 1
+se había propuesto otra; los cambios principales fueron: las pruebas de sistema quedaron en `e2e/`
+con Playwright (no en `pruebas/sistema/` con pytest), JMeter en `rendimiento/` con un solo plan
+parametrizado (no dos `.jmx`), la evidencia de rendimiento y fallo controlado en documentos
+propios, y no se crearon `docs/casos_prueba.md` ni `docs/ambientes.md`: los casos están en
+`docs/trazabilidad.md`, `docs/casos_prueba_sistema.md` y en el reporte que genera pytest, y los
+ambientes en la sección 7 de este documento y en la guía del equipo.
 
 ```text
 Grupal DyV/
 ├── CLAUDE.md                       Guía del proyecto y estado de etapas
-├── README.md                       Instrucciones de instalación y uso
-├── .env.example                    Variables de ejemplo, sin secretos
-├── .gitignore
-├── .gitattributes                  Fuerza LF en .sh, .yaml, Dockerfile
+├── README.md                       Instalación y uso
+├── .env.example                    Variables de ejemplo, sin secretos (los .env reales están ignorados)
+├── .gitignore / .gitattributes     Ignorados; LF obligatorio en todo el repositorio
 ├── compose.yaml                    Servicios base: db, backend, frontend
-├── compose.dev.yaml                Ajustes de desarrollo
-├── compose.test.yaml               Ajustes de pruebas
-├── compose.prod.yaml               Ajustes de producción o demo
-├── backend/
-│   ├── Dockerfile                  Multietapa: base, dev, test, prod
-│   ├── docker-entrypoint.sh        Migraciones y arranque de Uvicorn
-│   ├── pyproject.toml              Dependencias, ruff, pytest y cobertura
-│   ├── alembic.ini
-│   ├── migraciones/                Migraciones Alembic
-│   ├── app/
-│   │   ├── main.py                 Crea la app y registra módulos
-│   │   ├── nucleo/                 config, base de datos, seguridad, logging, errores, métricas
-│   │   └── modulos/
-│   │       ├── usuarios/           dominio, modelos, repositorio, servicio, esquemas, rutas
-│   │       ├── autenticacion/
-│   │       ├── incidencias/
-│   │       ├── historial/
-│   │       ├── indicadores/
-│   │       └── monitoreo/          /health y /api/metricas
-│   └── tests/
-│       ├── conftest.py
-│       ├── unitarias/
-│       ├── oo/
-│       └── integracion/
-├── frontend/
-│   ├── Dockerfile                  Multietapa: dependencias, dev, test, build, prod (Nginx)
-│   ├── nginx.conf                  Proxy inverso /api y /health
-│   ├── package.json
-│   └── src/
-│       ├── api/                    Cliente HTTP
-│       ├── contexto/               Sesión del usuario
-│       ├── componentes/
-│       └── paginas/                Login, Registro, Incidencias, Detalle, Indicadores
-├── pruebas/
-│   ├── sistema/                    pytest + Playwright contra el ambiente demo
-│   └── jmeter/
-│       ├── carga_20u_3min.jmx
-│       ├── estres_20_40_60.jmx
-│       └── resultados/             Reportes HTML generados (no versionados en bruto)
-├── setup.sh                        Verifica dependencias, genera .env y construye imágenes
-├── run.sh                          Inicia, detiene o consulta un ambiente: dev, test o prod
-├── test.sh                         Análisis estático y pruebas en el ambiente de pruebas
+├── compose.dev.yaml                Desarrollo: recarga en caliente, puertos 5173, 8000 y 5435
+├── compose.test.yaml               Pruebas: puerto 8089
+├── compose.prod.yaml               Producción o demostración: puerto 8088, reinicio, límites de memoria
+├── compose.rendimiento.yaml        Ambiente aislado de JMeter: puerto 127.0.0.1:8090, volumen propio
+├── setup.sh                        Verifica herramientas, genera los .env y construye imágenes
+├── run.sh                          Inicia, detiene, reinicia o consulta un ambiente: dev, test o prod
+├── test.sh                         Etapas estatico, backend, frontend, sistema y web
 ├── scripts/
 │   ├── comun.sh                    Funciones compartidas y códigos de salida
-│   ├── verificar_despliegue.sh     Comprobaciones HTTP de un ambiente desplegado
-│   └── fallo_controlado.sh         Demostración de fallo y recuperación (etapa 6)
+│   ├── verificar_despliegue.sh     Comprobaciones HTTP de un ambiente desplegado (CP-IT-09)
+│   ├── pruebas_sistema.sh          Playwright dentro de Docker contra el ambiente test
+│   ├── rendimiento.sh              Carga, estrés y niveles extra con JMeter
+│   └── fallo_controlado.sh         Fallo controlado y recuperación (CP-DV-02, CP-DV-08)
+├── backend/
+│   ├── Dockerfile                  Multietapa: base, dev, test, prod
+│   ├── docker-entrypoint.sh        Migraciones con reintentos y arranque de Uvicorn
+│   ├── pyproject.toml              ruff, pytest y cobertura (fail_under 80)
+│   ├── requirements.txt / requirements-dev.txt
+│   ├── alembic.ini
+│   ├── migraciones/versions/       0001_esquema_inicial.py
+│   ├── app/
+│   │   ├── main.py                 Fábrica crear_app, middleware de registro y control de admisión
+│   │   ├── nucleo/                 config, bd, seguridad, registro (logs JSON), errores,
+│   │   │                           manejadores (errores a HTTP), metricas, tiempo
+│   │   └── modulos/
+│   │       ├── usuarios/           dominio, modelos, repositorio, esquemas, rutas
+│   │       ├── autenticacion/      servicio, dependencias (JWT y rol), repositorio de tokens revocados
+│   │       ├── incidencias/        dominio (reglas y estados), servicio, repositorio, modelos, esquemas, rutas
+│   │       ├── historial/          modelos, repositorio, esquemas
+│   │       ├── indicadores/        calculadora, rutas
+│   │       └── monitoreo/          /health y /api/metricas
+│   └── tests/
+│       ├── conftest.py, fabricas.py
+│       ├── unitarias/              CP-UT
+│       ├── negativas/              CP-NL
+│       ├── oo/                     CP-OO
+│       └── integracion/            CP-IT y CP-DV con PostgreSQL real
+├── frontend/
+│   ├── Dockerfile                  Multietapa: dependencias, dev, test, build, prod (Nginx)
+│   ├── nginx.conf                  Proxy inverso de /api y /health con DNS dinámico (DEF-014)
+│   ├── eslint.config.js, vite.config.js, package.json
+│   └── src/
+│       ├── api/cliente.js          Único punto que habla con el backend
+│       ├── contexto/               Sesión del usuario
+│       ├── componentes/            Navegación, ruta protegida, formulario, comunes
+│       ├── paginas/                Acceso, ListaIncidencias, NuevaIncidencia, DetalleIncidencia, Indicadores
+│       ├── utilidades/             Reglas de dominio repetidas y useDatos
+│       └── pruebas/                Configuración de Vitest (las pruebas están junto al código)
+├── e2e/
+│   ├── playwright.config.js        Chromium, Firefox, WebKit y celular
+│   ├── pruebas/                    CP-ST-01 a CP-ST-12
+│   ├── resumen.js                  Tabla de resultados por navegador
+│   └── capturas_fallo.mjs          Capturas del navegador durante el fallo controlado
+├── rendimiento/
+│   ├── plan_listado.jmx            Plan JMeter parametrizado (usuarios, rampa, duración)
+│   ├── consultas_listado.csv       Consultas variadas del listado
+│   ├── datos_sinteticos.sql        3000 incidencias sintéticas
+│   └── resumen.py                  Percentiles, throughput, errores, CPU, memoria y gráficos
 ├── .github/
-│   ├── workflows/ci-cd.yml         Pipeline CI/CD
+│   ├── workflows/ci-cd.yml         Pipeline CI/CD de 5 trabajos
 │   └── dependabot.yml              Actualización semanal de dependencias
+├── .claude/launch.json             Arranque local de backend y Vite
 └── docs/
-    ├── arquitectura.md
-    ├── backlog.md
-    ├── trazabilidad.md
-    ├── plan_pruebas.md             Etapa 2
-    ├── casos_prueba.md             Casos con todos los campos del PDF
-    ├── defectos.md
-    ├── ambientes.md                Etapa 4
-    ├── seguimiento.md              Registro de reuniones reales del equipo
-    └── evidencias/                 Capturas y reportes para el informe
+    ├── arquitectura.md, backlog.md, plan_pruebas.md, trazabilidad.md, defectos.md
+    ├── guia_equipo.md              Cómo continuar el proyecto desde cero
+    ├── casos_prueba_sistema.md     Casos CP-ST con todos los campos del PDF
+    ├── rendimiento.md              Análisis de JMeter (RNF02)
+    ├── fallo_controlado.md         Monitoreo y fallo controlado (CP-DV-02)
+    ├── validacion_usuarios.md      Escenarios y hojas de validación (pendiente de ejecución)
+    └── evidencias/
+        ├── docker/                 Salidas de build, images, config, up, ps, logs, stats y down
+        ├── pruebas_sistema/        Resultados y capturas de Playwright
+        ├── rendimiento/            Reportes HTML, gráficos y tablas de JMeter
+        └── fallo_controlado/       Salidas, logs, métricas y capturas del fallo controlado
 ```
+
+Se generan al ejecutar y no se versionan: `backend/reportes/` (cobertura y
+`casos_prueba.md`), `frontend/reportes/`, `e2e/reportes/`, `reportes/` (fallo controlado y
+`test.sh`) y `rendimiento/resultados/`. Pendiente: `docs/seguimiento.md` con las reuniones reales
+del equipo (TT17).

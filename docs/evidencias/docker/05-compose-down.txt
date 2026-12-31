@@ -1,0 +1,19 @@
+# Fecha: 2026-12-31 18:45:06 -0500
+# Comando: docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.prod down
+
+ Container incidentflow-prod-frontend-1 Stopping 
+ Container incidentflow-prod-frontend-1 Stopped 
+ Container incidentflow-prod-frontend-1 Removing 
+ Container incidentflow-prod-frontend-1 Removed 
+ Container incidentflow-prod-backend-1 Stopping 
+ Container incidentflow-prod-backend-1 Stopped 
+ Container incidentflow-prod-backend-1 Removing 
+ Container incidentflow-prod-backend-1 Removed 
+ Container incidentflow-prod-db-1 Stopping 
+ Container incidentflow-prod-db-1 Stopped 
+ Container incidentflow-prod-db-1 Removing 
+ Container incidentflow-prod-db-1 Removed 
+ Network incidentflow-prod_default Removing 
+ Network incidentflow-prod_default Removed 
+
+# Código de salida: 0

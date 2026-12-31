@@ -1,0 +1,31 @@
+# Fecha: 2026-12-31 18:45:09 -0500
+# Comando: docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.prod up -d --wait
+
+ Network incidentflow-prod_default Creating 
+ Network incidentflow-prod_default Creating 
+ Network incidentflow-prod_default Created 
+ Network incidentflow-prod_default Created 
+ Container incidentflow-prod-db-1 Creating 
+ Container incidentflow-prod-db-1 Created 
+ Container incidentflow-prod-backend-1 Creating 
+ Container incidentflow-prod-backend-1 Created 
+ Container incidentflow-prod-frontend-1 Creating 
+ Container incidentflow-prod-frontend-1 Created 
+ Container incidentflow-prod-db-1 Starting 
+ Container incidentflow-prod-db-1 Started 
+ Container incidentflow-prod-db-1 Waiting 
+ Container incidentflow-prod-db-1 Healthy 
+ Container incidentflow-prod-backend-1 Starting 
+ Container incidentflow-prod-backend-1 Started 
+ Container incidentflow-prod-backend-1 Waiting 
+ Container incidentflow-prod-backend-1 Healthy 
+ Container incidentflow-prod-frontend-1 Starting 
+ Container incidentflow-prod-frontend-1 Started 
+ Container incidentflow-prod-backend-1 Waiting 
+ Container incidentflow-prod-frontend-1 Waiting 
+ Container incidentflow-prod-db-1 Waiting 
+ Container incidentflow-prod-db-1 Healthy 
+ Container incidentflow-prod-backend-1 Healthy 
+ Container incidentflow-prod-frontend-1 Healthy 
+
+# Código de salida: 0

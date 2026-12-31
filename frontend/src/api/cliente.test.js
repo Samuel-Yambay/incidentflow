@@ -1,4 +1,4 @@
-import { ErrorApi, configurarCliente, peticion } from './cliente'
+import { ErrorApi, MENSAJE_NO_DISPONIBLE, configurarCliente, peticion } from './cliente'
 
 function respuesta(status, cuerpo) {
   return {
@@ -77,7 +77,25 @@ describe('CP-FE-04 cliente HTTP de la API', () => {
 
   it('204 devuelve null y un error sin cuerpo JSON tiene mensaje genérico', async () => {
     expect(await peticion('/x', { fetchFn: vi.fn().mockResolvedValue(respuesta(204)) })).toBeNull()
-    const error = await peticion('/x', { fetchFn: vi.fn().mockResolvedValue(respuesta(502)) }).catch((e) => e)
-    expect(error.message).toBe('Error inesperado del servidor (502)')
+    const error = await peticion('/x', { fetchFn: vi.fn().mockResolvedValue(respuesta(500)) }).catch((e) => e)
+    expect(error.message).toBe('Error inesperado del servidor (500)')
+  })
+})
+
+describe('CP-FE-11 servicio no disponible (regresión de DEF-013)', () => {
+  it.each([502, 503, 504])('un %i sin JSON (página de Nginx) dice que el servicio no está disponible', async (estado) => {
+    const error = await peticion('/api/incidencias', { fetchFn: vi.fn().mockResolvedValue(respuesta(estado)) }).catch((e) => e)
+
+    expect(error).toBeInstanceOf(ErrorApi)
+    expect(error.estado).toBe(estado)
+    expect(error.codigo).toBe('servicio_no_disponible')
+    expect(error.message).toBe(MENSAJE_NO_DISPONIBLE)
+  })
+
+  it('un 503 del backend con su propio detalle conserva ese detalle', async () => {
+    const cuerpo = { error: 'servicio_no_disponible', detalle: 'Detalle del backend' }
+    const error = await peticion('/api/incidencias', { fetchFn: vi.fn().mockResolvedValue(respuesta(503, cuerpo)) }).catch((e) => e)
+
+    expect(error.message).toBe('Detalle del backend')
   })
 })

@@ -1,0 +1,9 @@
+# Fecha: 2026-12-31 18:45:31 -0500
+# Comando: docker stats --no-stream incidentflow-prod-db-1 incidentflow-prod-backend-1 incidentflow-prod-frontend-1
+
+CONTAINER ID   NAME                           CPU %     MEM USAGE / LIMIT   MEM %     NET I/O           BLOCK I/O        PIDS
+028d98fdffea   incidentflow-prod-db-1         0.11%     21.98MiB / 512MiB   4.29%     8.5kB / 6.85kB    0B / 61.4kB      7
+25e54c6a693e   incidentflow-prod-backend-1    28.94%    83.89MiB / 512MiB   16.39%    8.07kB / 6.78kB   0B / 0B          8
+e81d95d9d2ff   incidentflow-prod-frontend-1   0.00%     8.418MiB / 128MiB   6.58%     2.07kB / 1.45kB   2.89MB / 4.1kB   9
+
+# Código de salida: 0

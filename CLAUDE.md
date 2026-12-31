@@ -119,10 +119,10 @@ La fuente de verdad es `PROYECTO INTEGRADOR DE FIN DE CURSO.pdf` en la raíz del
 |---|---|---|
 | 1 | Requisitos, arquitectura y backlog | Aprobada |
 | 2 | Backend con pruebas unitarias, de integración y OO | Aprobada. 196 pruebas aprobadas, 98.3 % de cobertura (líneas y ramas), 3 defectos reales cerrados |
-| 3 | Frontend | Aprobada. 57 pruebas Vitest aprobadas, 84.5 % de líneas, ESLint sin avisos, DEF-004 cerrado |
+| 3 | Frontend | Aprobada. 57 pruebas Vitest aprobadas, 84.5 % de líneas, ESLint sin avisos, DEF-004 cerrado (hoy 65 pruebas, 84.7 %) |
 | 4 | Docker, tres ambientes y scripts | Aprobada. `./test.sh` 4 de 4 etapas aprobadas, dev y prod `healthy`, DEF-005 y DEF-006 cerrados |
 | 5 | Pipeline CI/CD | Aprobada y cerrada. PR #6 en `main` (`84000c8`), 5 de 5 trabajos en verde (https://github.com/Samuel-Yambay/incidentflow/actions/runs/53025883833). Bloqueo demostrado con el PR #5 (cerrado sin fusionar; rama `demo/pipeline-bloquea-prueba-fallida` conservada como evidencia). DEF-007 a DEF-009 cerrados |
-| 6 | Pruebas de sistema, JMeter, monitoreo y fallo controlado | En curso. Parte 1 (Playwright, PR #7) en `main`: 44 de 44, DEF-010 y DEF-011. Parte 2 (JMeter) en la rama `etapa6/rendimiento`: RNF02 cumplido (p95 49 ms con 20 usuarios), sin degradación hasta 60, degradación entre 60 y 100, saturación entre 150 y 200; DEF-012 (bloqueo hilos contra conexiones) cerrado con control de admisión y CP-IT-10. Parte 3 pendiente: fallo controlado (CP-DV-02) |
+| 6 | Pruebas de sistema, JMeter, monitoreo y fallo controlado | En revisión. Parte 1 (Playwright, PR #7) y parte 2 (JMeter, PR #8) en `main`: 44 de 44, RNF02 cumplido (p95 49 ms), DEF-010 a DEF-012. Parte 3 (fallo controlado) en la rama `etapa6/fallo-controlado`: CP-DV-02 aprobado con `scripts/fallo_controlado.sh`; DEF-013 (503 y mensaje claro con un servicio caído) y DEF-014 (Nginx con DNS dinámico) cerrados con CP-DV-07, CP-DV-08 y CP-FE-11; `docs/validacion_usuarios.md` pendiente de ejecución |
 | 7 | Documentación de evidencias para el informe | Pendiente |
 
 ## Notas del entorno local
@@ -184,6 +184,22 @@ La fuente de verdad es `PROYECTO INTEGRADOR DE FIN DE CURSO.pdf` en la raíz del
 - Reportes en `e2e/reportes/` (ignorado). Evidencia elegida en `docs/evidencias/pruebas_sistema/`
   (`node e2e/resumen.js <salida>` genera la tabla por navegador).
 - En el pipeline van como pasos dentro del trabajo 3; no renombrar los trabajos 1 a 5 (regla proteger-main).
+
+## Monitoreo y fallo controlado
+
+- `scripts/fallo_controlado.sh [bd|backend|ambos|ip] [--completo] [--capturas]` sobre el ambiente prod
+  encendido. Sin opciones dura unos 70 s; con `--capturas`, unos 105 s (imagen de Playwright y
+  `e2e/capturas_fallo.mjs`, coordinados por archivos `listo-*` y `seguir-*`).
+- La trampa `restaurar` (EXIT) enciende primero los servicios detenidos y después escribe: con Ctrl+C
+  la señal también mata a `tee` y un mensaje con SIGPIPE cortaba la restauración. Si `/health` no
+  vuelve, reinicia el frontend. Probado con INT al grupo de procesos y con TERM.
+- Escenario `ip` (DEF-014): contenedores temporales `incidentflow-prod-ocupa-ip-N` (imagen
+  postgres:16-alpine con `sleep`) ocupan la IP libre del backend; se detienen solos (`--rm`).
+- Salidas en `reportes/fallo_controlado/` (ignorado); evidencia en `docs/evidencias/fallo_controlado/`,
+  análisis en `docs/fallo_controlado.md`. Las métricas de `/api/metricas` se reinician con el backend.
+- Nginx usa `resolver 127.0.0.11 valid=10s` y `proxy_pass $api_backend` (variable): no volver a un
+  bloque `upstream` con nombre fijo (DEF-014). El healthcheck del frontend solo pide `/`.
+- Con la BD caída la API responde 503 `servicio_no_disponible` (DEF-013), no 500.
 
 ## Pruebas de rendimiento (JMeter)
 

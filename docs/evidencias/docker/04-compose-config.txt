@@ -1,0 +1,108 @@
+# Fecha: 2026-12-31 18:45:05 -0500
+# Comando: docker compose -f compose.yaml -f compose.prod.yaml --env-file .env.prod config
+
+name: incidentflow-prod
+services:
+  backend:
+    deploy:
+      resources:
+        limits:
+          memory: "536870912"
+    restart: unless-stopped
+    environment:
+      ADMIN_CLAVE: ***OCULTO (ADMIN_CLAVE)***
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_NOMBRE: Administrador
+      BCRYPT_RONDAS: "12"
+      CORS_ORIGENES: ""
+      DATABASE_URL: postgresql+psycopg://incidentflow:***OCULTO (POSTGRES_PASSWORD)***@db:5432/incidentflow
+      DOCS_HABILITADOS: "false"
+      ENTORNO: produccion
+      JWT_EXPIRA_MINUTOS: "60"
+      JWT_SECRET: ***OCULTO (JWT_SECRET)***
+      LOG_NIVEL: INFO
+    logging:
+      driver: json-file
+      options:
+        max-file: "3"
+        max-size: 10m
+    networks:
+      default: null
+    build:
+      context: D:\OCTAVO\DESARROLLO\Grupal DyV\backend
+      dockerfile: Dockerfile
+      target: prod
+    depends_on:
+      db:
+        condition: service_healthy
+        required: true
+  db:
+    deploy:
+      resources:
+        limits:
+          memory: "536870912"
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: incidentflow
+      POSTGRES_PASSWORD: ***OCULTO (POSTGRES_PASSWORD)***
+      POSTGRES_USER: incidentflow
+    image: postgres:16-alpine
+    logging:
+      driver: json-file
+      options:
+        max-file: "3"
+        max-size: 10m
+    networks:
+      default: null
+    volumes:
+      - type: volume
+        source: datos-prod
+        target: /var/lib/postgresql/data
+        volume: {}
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}
+      timeout: 3s
+      interval: 5s
+      retries: 10
+      start_period: 10s
+  frontend:
+    deploy:
+      resources:
+        limits:
+          memory: "134217728"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-file: "3"
+        max-size: 10m
+    networks:
+      default: null
+    build:
+      context: D:\OCTAVO\DESARROLLO\Grupal DyV\frontend
+      dockerfile: Dockerfile
+      target: prod
+    depends_on:
+      backend:
+        condition: service_healthy
+        required: true
+    ports:
+      - mode: ingress
+        target: 80
+        published: "8088"
+        protocol: tcp
+networks:
+  default:
+    name: incidentflow-prod_default
+volumes:
+  datos-prod:
+    name: incidentflow-prod_datos-prod
+x-registros:
+  driver: json-file
+  options:
+    max-file: "3"
+    max-size: 10m
+
+# Código de salida: 0

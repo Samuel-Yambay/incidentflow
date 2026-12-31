@@ -16,6 +16,10 @@ export class ErrorApi extends Error {
   }
 }
 
+const SERVICIO_NO_DISPONIBLE = [502, 503, 504]
+export const MENSAJE_NO_DISPONIBLE =
+  'El servicio no está disponible temporalmente. Intente de nuevo en unos minutos.'
+
 let obtenerToken = () => null
 let alExpirarSesion = () => {}
 
@@ -53,6 +57,11 @@ export async function peticion(ruta, { metodo = 'GET', cuerpo, parametros, fetch
 
   // Un 401 con sesión iniciada significa token expirado o revocado
   if (respuesta.status === 401 && token) alExpirarSesion()
+  // DEF-013: si el backend está caído, Nginx responde 502 o 504 con una página HTML (sin JSON).
+  // El usuario debe saber que es temporal, no ver "Error inesperado del servidor (504)".
+  if (!datos?.detalle && SERVICIO_NO_DISPONIBLE.includes(respuesta.status)) {
+    throw new ErrorApi(respuesta.status, 'servicio_no_disponible', MENSAJE_NO_DISPONIBLE)
+  }
   throw new ErrorApi(
     respuesta.status,
     datos?.error ?? 'desconocido',

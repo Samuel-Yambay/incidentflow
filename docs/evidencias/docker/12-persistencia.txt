@@ -1,0 +1,10 @@
+# Fecha: 2026-12-31 18:45:59 -0500
+# Comando: docker exec incidentflow-prod-db-1 psql -U incidentflow -d incidentflow -c "SELECT count(*) AS incidencias, max(id) AS ultima_id FROM incidencias;"
+# Propósito: comprobar que los datos siguen después de down y up -d (down sin -v conserva el volumen)
+
+ incidencias | ultima_id 
+-------------+-----------
+          21 |        21
+(1 row)
+
+# Código de salida: 0
