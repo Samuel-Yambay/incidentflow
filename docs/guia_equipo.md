@@ -8,21 +8,21 @@ Windows desde cero, cómo trabajar con git y qué falta. Última actualización:
 | # | Etapa | Estado | Resultado real |
 |---|---|---|---|
 | 1 | Requisitos, arquitectura y backlog | Aprobada | `docs/arquitectura.md`, `docs/backlog.md`, `docs/trazabilidad.md` |
-| 2 | Backend con pruebas | Aprobada | 198 pruebas pytest aprobadas, 98.3 % de cobertura (líneas y ramas) |
+| 2 | Backend con pruebas | Aprobada | 199 pruebas pytest aprobadas, 98.3 % de cobertura (líneas y ramas) |
 | 3 | Frontend React | Aprobada | 61 pruebas Vitest aprobadas, 84.5 % de líneas |
 | 4 | Docker, tres ambientes y scripts | Aprobada | `./test.sh` aprobado; dev y prod `healthy` |
 | 5 | Pipeline CI/CD | Aprobada | 5 de 5 trabajos en verde en `main` (https://github.com/Samuel-Yambay/incidentflow/actions/runs/53025883833); bloqueo demostrado con el pull request #5 |
-| 6 | Pruebas de sistema, JMeter, monitoreo y fallo controlado | En curso | Parte 1 hecha: Playwright 44 de 44 (11 casos CP-ST en Chromium, Firefox, WebKit y celular). Falta la parte 2: JMeter y fallo controlado |
+| 6 | Pruebas de sistema, JMeter, monitoreo y fallo controlado | En curso | Parte 1: Playwright 44 de 44. Parte 2: JMeter, RNF02 cumplido (p95 49 ms con 20 usuarios), sin degradación hasta 60. Falta la parte 3: fallo controlado |
 | 7 | Evidencias para el informe | Pendiente | |
 
-**Punto exacto donde quedamos:** la etapa 5 está cerrada (pull request #6 en `main`). La parte 1
-de la etapa 6 está en la rama `etapa6/pruebas-sistema`: las pruebas de sistema con Playwright
-(`e2e/`), su script `scripts/pruebas_sistema.sh`, la etapa `web` de `./test.sh` y sus pasos en el
-trabajo 3 del pipeline. `./test.sh` completo aprobó sus 5 etapas. Esas pruebas encontraron dos
-defectos reales, DEF-010 y DEF-011, ya corregidos con su prueba de regresión. Falta fusionar esa
-rama por pull request y luego la parte 2 (JMeter y fallo controlado).
+**Punto exacto donde quedamos:** las pruebas de sistema (pull request #7) ya están en `main`. La
+parte 2 de la etapa 6 está en la rama `etapa6/rendimiento`: el ambiente aislado de rendimiento, el
+plan de JMeter, `scripts/rendimiento.sh` y el análisis en `docs/rendimiento.md`. RNF02 se cumple con
+amplio margen. La prueba extra encontró DEF-012 (bloqueo con 150 usuarios o más), ya corregido con
+control de admisión y su prueba de regresión, y las mediciones se repitieron. Falta fusionar esa rama
+por pull request y luego la parte 3 (fallo controlado, CP-DV-02).
 
-Defectos reales registrados: 11, todos cerrados; DEF-008 como mitigado, porque su causa no se demostró
+Defectos reales registrados: 12, todos cerrados; DEF-008 como mitigado, porque su causa no se demostró
 (ver `docs/defectos.md`).
 
 ## 2. Mapa del repositorio
@@ -150,6 +150,30 @@ scripts/pruebas_sistema.sh pruebas/seguridad.spec.js    # un archivo
   y copie las capturas que necesite a `docs/evidencias/pruebas_sistema/`.
 - Detalle de cada caso: `docs/casos_prueba_sistema.md`.
 
+### Pruebas de rendimiento (JMeter)
+
+Usan JMeter 5.6.3 en modo consola (sin interfaz gráfica) desde `C:\herramientas\apache-jmeter-5.6.3`;
+si lo instaló en otra carpeta, defina `JMETER_HOME`. Necesita Java. Corren contra un ambiente
+aislado, `incidentflow-rendimiento` (puerto 127.0.0.1:8090), con las imágenes y los límites de
+memoria de producción y su propio volumen: no toca los datos de dev ni de prod.
+
+```bash
+scripts/rendimiento.sh carga             # CP-PR-01: 20 usuarios, 3 minutos
+scripts/rendimiento.sh estres            # CP-PR-02: 20, 40 y 60 usuarios, 60 s de pausa entre niveles
+scripts/rendimiento.sh niveles 100 150   # niveles extra
+scripts/rendimiento.sh resumen           # vuelve a calcular el resumen
+scripts/rendimiento.sh detener           # apaga el ambiente (conserva su volumen)
+```
+
+- La primera vez crea `.env.rendimiento` (ignorado por git), registra 60 usuarios de carga
+  `cargaN@example.com` con una clave aleatoria guardada solo en ese archivo y carga 3000 incidencias
+  sintéticas (`rendimiento/datos_sinteticos.sql`).
+- Cada ejecución deja en `rendimiento/resultados/<fecha>-<tipo>/` el `.jtl`, el registro de JMeter,
+  el reporte HTML y `recursos.csv` (CPU y memoria de `docker stats`). Esa carpeta está en `.gitignore`;
+  la evidencia elegida va a `docs/evidencias/rendimiento/`.
+- Para medir bien, cierre los programas pesados y apague los ambientes que no use. El análisis
+  completo está en `docs/rendimiento.md`.
+
 Sin Docker (más rápido mientras programa), ver las secciones "sin Docker" del `README.md`.
 
 Reglas para las pruebas nuevas:
@@ -235,7 +259,7 @@ Los responsables son una propuesta por confirmar con el grupo (ver `docs/backlog
 | Crear el tablero en GitHub Projects con las historias y tareas del backlog | Todas | Jonathan Lizano (Product Owner) |
 | Revisar las historias de usuario "En revisión" del backlog | Todas | Jonathan Lizano (Product Owner) |
 | Revisar y ejecutar en su equipo las pruebas de sistema con Playwright (TT11) | 6 | Evelin Parra |
-| Plan JMeter: carga de 20 usuarios por 3 minutos y estrés con 20, 40 y 60 (CP-PR-01, CP-PR-02, TT12) | 6 | Walter Reyes |
+| Revisar y repetir en su equipo las pruebas de JMeter (CP-PR-01, CP-PR-02, TT12) y defender el análisis de `docs/rendimiento.md` | 6 | Walter Reyes |
 | Demostración de fallo controlado y recuperación (CP-DV-02, TT13) | 6 | Samuel Yambay |
 | Validación funcional con escenarios de usuario (TT14) | 6 | Evelin Parra y Jonathan Lizano |
 | Capturas del pipeline en verde y de la demostración de bloqueo como evidencia | 7 | Samuel Yambay |

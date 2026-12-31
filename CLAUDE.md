@@ -122,7 +122,7 @@ La fuente de verdad es `PROYECTO INTEGRADOR DE FIN DE CURSO.pdf` en la raíz del
 | 3 | Frontend | Aprobada. 57 pruebas Vitest aprobadas, 84.5 % de líneas, ESLint sin avisos, DEF-004 cerrado |
 | 4 | Docker, tres ambientes y scripts | Aprobada. `./test.sh` 4 de 4 etapas aprobadas, dev y prod `healthy`, DEF-005 y DEF-006 cerrados |
 | 5 | Pipeline CI/CD | Aprobada y cerrada. PR #6 en `main` (`84000c8`), 5 de 5 trabajos en verde (https://github.com/Samuel-Yambay/incidentflow/actions/runs/53025883833). Bloqueo demostrado con el PR #5 (cerrado sin fusionar; rama `demo/pipeline-bloquea-prueba-fallida` conservada como evidencia). DEF-007 a DEF-009 cerrados |
-| 6 | Pruebas de sistema, JMeter, monitoreo y fallo controlado | En curso. Parte 1 (Playwright) en la rama `etapa6/pruebas-sistema`: 11 casos CP-ST, 44 de 44 en Chromium, Firefox, WebKit y celular; `./test.sh` 5 de 5 etapas; DEF-010 y DEF-011 cerrados. Parte 2 pendiente: JMeter (CP-PR-01, CP-PR-02) y fallo controlado (CP-DV-02) |
+| 6 | Pruebas de sistema, JMeter, monitoreo y fallo controlado | En curso. Parte 1 (Playwright, PR #7) en `main`: 44 de 44, DEF-010 y DEF-011. Parte 2 (JMeter) en la rama `etapa6/rendimiento`: RNF02 cumplido (p95 49 ms con 20 usuarios), sin degradación hasta 60, degradación entre 60 y 100, saturación entre 150 y 200; DEF-012 (bloqueo hilos contra conexiones) cerrado con control de admisión y CP-IT-10. Parte 3 pendiente: fallo controlado (CP-DV-02) |
 | 7 | Documentación de evidencias para el informe | Pendiente |
 
 ## Notas del entorno local
@@ -152,7 +152,9 @@ La fuente de verdad es `PROYECTO INTEGRADOR DE FIN DE CURSO.pdf` en la raíz del
 - `scripts/comun.sh` define `MSYS_NO_PATHCONV=1`: no pasar rutas `/tmp` a programas de Windows (DEF-005).
 - `./run.sh AMB detener` hace `down` SIN `-v`. Volúmenes con datos: `incidentflow-dev_datos-dev`,
   `incidentflow-prod_datos-prod`.
-- Backend en producción: un proceso de Uvicorn por contenedor (métricas en memoria).
+- Backend en producción: un proceso de Uvicorn por contenedor. Métricas y control de admisión son por
+  proceso; para varias réplicas hay que centralizar métricas y que la suma de pools (30 por réplica) no
+  supere `max_connections` de PostgreSQL (100).
 
 ## Git y CI
 
@@ -182,6 +184,20 @@ La fuente de verdad es `PROYECTO INTEGRADOR DE FIN DE CURSO.pdf` en la raíz del
 - Reportes en `e2e/reportes/` (ignorado). Evidencia elegida en `docs/evidencias/pruebas_sistema/`
   (`node e2e/resumen.js <salida>` genera la tabla por navegador).
 - En el pipeline van como pasos dentro del trabajo 3; no renombrar los trabajos 1 a 5 (regla proteger-main).
+
+## Pruebas de rendimiento (JMeter)
+
+- `scripts/rendimiento.sh carga|estres|niveles N...|resumen|detener`. JMeter 5.6.3 en modo consola con
+  `java -jar` desde `JMETER_HOME` (por defecto `C:\herramientas\apache-jmeter-5.6.3`); no está en el PATH.
+- Ambiente aislado `incidentflow-rendimiento` (`compose.rendimiento.yaml`, `.env.rendimiento` ignorado,
+  puerto 127.0.0.1:8090, volumen `incidentflow-rendimiento_datos-rendimiento` solo con datos sintéticos).
+- Datos: 60 usuarios `cargaN@example.com` (clave aleatoria en `.env.rendimiento`, pasada a JMeter con un
+  archivo `-q` temporal) y 3000 incidencias de `rendimiento/datos_sinteticos.sql`.
+- Plan `rendimiento/plan_listado.jmx`: login una vez por hilo (excluido de las métricas con
+  `sample_filter`), luego `GET /api/incidencias` con 10 consultas variadas y pausa de 1 a 2 s.
+- `rendimiento/resumen.py` calcula percentiles, throughput, errores y CPU y memoria; resultados crudos en
+  `rendimiento/resultados/` (ignorado). Evidencia y análisis: `docs/evidencias/rendimiento/` y `docs/rendimiento.md`.
+- Los contenedores de bosque se apagan con `docker stop` para medir; nunca se borran ni se modifican.
 
 ## Convenciones del frontend
 

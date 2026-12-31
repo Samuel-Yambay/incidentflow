@@ -21,8 +21,10 @@ reportes/
 node_modules/
 dist/
 
-# JMeter (los reportes crudos se generan en cada ejecución)
-pruebas/jmeter/resultados/
+# JMeter: resultados crudos (.jtl, registros, reportes) de cada ejecución; la evidencia elegida va a docs/evidencias/rendimiento/
+rendimiento/resultados/
+*.jtl
+jmeter.log
 
 # Sistema
 .DS_Store

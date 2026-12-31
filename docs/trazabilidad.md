@@ -11,14 +11,14 @@ para los casos de sistema; los demás casos documentan su procedimiento en el c�
 | Prefijo | Tipo | Mínimo PDF | Previstos |
 |---|---|---|---|
 | CP-UT | Unitarias | 8 | 14 |
-| CP-IT | Integración | 5 | 9 |
+| CP-IT | Integración | 5 | 10 |
 | CP-ST | Sistema y funcionales | 5 | 12 |
 | CP-NL | Negativas y valores límite | 4 | 8 |
 | CP-OO | Software orientado a objetos | 3 | 5 |
 | CP-PR | Rendimiento (carga y estrés) | Actividad 6 | 2 |
 | CP-DV | Despliegue, monitoreo y automatización | Actividad 7 DevOps | 6 |
 | CP-FE | Frontend: componentes y páginas (Vitest) | Complemento | 10 |
-| **Total** | | **25** | **66** |
+| **Total** | | **25** | **67** |
 
 ## 2. Matriz requisito a casos
 
@@ -40,7 +40,7 @@ para los casos de sistema; los demás casos documentan su procedimiento en el c�
 | RN4 | Asignar solo a usuario registrado | CP-UT-10, CP-NL-05, CP-OO-02 |
 | RN5 | Fecha de resolución no anterior al registro | CP-NL-06, CP-OO-04, CP-FE-07 |
 | RN6 | Solo admin elimina | CP-UT-07, CP-IT-05, CP-NL-07, CP-FE-07 |
-| RNF01 | Disponibilidad | CP-DV-01, CP-DV-02, CP-PR-01 |
+| RNF01 | Disponibilidad | CP-DV-01, CP-DV-02, CP-PR-01, CP-PR-02, CP-IT-10 |
 | RNF02 | Rendimiento p95 < 2 s | CP-PR-01, CP-PR-02 |
 | RNF03 | Hash de contraseñas | CP-UT-06, CP-ST-09 |
 | RNF04 | Portabilidad con Docker | CP-IT-09, CP-DV-05 |
@@ -101,6 +101,7 @@ para los casos de sistema; los demás casos documentan su procedimiento en el c�
 | CP-IT-07 | RF05, RF06, RF09 | API, lógica y BD | Modificar y asignar genera historial | Historial con un registro por campo cambiado | 4 de 4 pruebas automatizadas aprobadas | Aprobado |
 | CP-IT-08 | RF10 | API, lógica y BD | Indicadores sobre datos sembrados | Totales iguales a los datos insertados | 2 de 2 pruebas automatizadas aprobadas | Aprobado |
 | CP-IT-09 | RNF04 | Servicios contenerizados | Frontend Nginx, backend y BD se comunican | `/health` vía Nginx responde 200 con `bd: ok` | `./test.sh sistema`: 200 con `"bd":"ok"` a través de Nginx; además la app React, una ruta de React, 401 sin token, 404 en formato JSON y cabeceras de seguridad (6 de 6 comprobaciones) | Aprobado |
+| CP-IT-10 | RNF01, RNF02 | API, lógica y BD | Más peticiones simultáneas que conexiones del pool (1 conexión, 2 hilos, 12 peticiones) | Todas responden 200, sin bloqueo entre hilos y conexiones | 1 de 1 prueba automatizada aprobada; sin la corrección de DEF-012 falla 3 de 3 veces con respuestas 500 | Aprobado |
 
 ### 3.4 Sistema y aplicaciones web (Playwright sobre el ambiente test en contenedores)
 
@@ -136,8 +137,8 @@ Resultado por navegador y capturas en `docs/evidencias/pruebas_sistema/`; detall
 
 | ID | Req. | Escenario | Métrica de aceptación | Resultado obtenido | Estado |
 |---|---|---|---|---|---|
-| CP-PR-01 | RNF02, RNF01 | Carga: 20 usuarios concurrentes, 3 min, GET `/api/incidencias` autenticado | p95 < 2 s, errores 0 % | Pendiente de ejecución | Pendiente |
-| CP-PR-02 | RNF02 | Estrés: escalones de 20, 40 y 60 usuarios | Registrar tiempo medio, p95, throughput, % errores e identificar el punto de degradación | Pendiente de ejecución | Pendiente |
+| CP-PR-01 | RNF02, RNF01 | Carga: 20 usuarios concurrentes, 3 min, GET `/api/incidencias` autenticado | p95 < 2 s, errores 0 % | p95 49 ms, mediana 18 ms, p99 75 ms, 12.55 consultas/s, 0 % de errores (2229 consultas; el inicio de sesión no se mide). Antes de DEF-012: p95 41 ms. Ver `docs/rendimiento.md` | Aprobado |
+| CP-PR-02 | RNF02 | Estrés: escalones de 20, 40 y 60 usuarios | Registrar tiempo medio, p95, throughput, % errores e identificar el punto de degradación | 20, 40 y 60 usuarios: p95 45, 56 y 83 ms; 12.6, 25.0 y 37.5 consultas/s; 0 % de errores; sin degradación hasta 60. Extra 100, 150 y 200: p95 424, 718 y 1250 ms, 0 % de errores; la degradación empieza entre 60 y 100 y la saturación (unas 80 consultas/s) entre 150 y 200. La primera prueba extra encontró DEF-012 | Aprobado |
 
 ### 3.7 Despliegue, monitoreo y automatización
 
@@ -189,6 +190,8 @@ de ahí salen las columnas "Resultado obtenido" y "Estado" de este documento.
 | 2026-12-31 | 5, corrección de la demostración | Mismo pull request #5, commit `4e7eeab`: la prueba espera `PENDIENTE` | Ejecución https://github.com/Samuel-Yambay/incidentflow/actions/runs/53024270541: trabajos 1 a 4 en `success`, trabajo 5 omitido; la regla "proteger-main" desbloqueó la fusión. No se fusiona; se cerró sin fusionar el 2026-12-31 a las 19:25:34 UTC (comprobado en la API pública: `state: closed`, `merged: false`); la rama `demo/pipeline-bloquea-prueba-fallida` se conserva como evidencia | No aplica |
 | 2026-12-28 | 5, guía del equipo | Clon limpio de `main` (`796ef3f`) en una carpeta temporal siguiendo `docs/guia_equipo.md` | `setup.sh` 0; `run.sh prod`, `run.sh dev` y `run.sh test` `healthy`; login del administrador con `ADMIN_CLAVE` 200; `./test.sh` 4 de 4 etapas aprobadas (198 y 57 pruebas) | Backend 98.3 %; frontend 84.45 % |
 | 2026-12-31 | 6, pruebas de sistema web | `./test.sh` completo con la etapa nueva `web` (Playwright 1.66.1 en `mcr.microsoft.com/playwright:v1.66.1-noble`, red interna del ambiente test) | 5 de 5 etapas aprobadas; backend 198 aprobadas; frontend 61 aprobadas; Playwright 44 de 44 (11 casos CP-ST por Chromium, Firefox, WebKit y celular); CP-ST-05 40 de 40 en 10 repeticiones por proyecto. Se encontraron y cerraron DEF-010 y DEF-011. Evidencia en `docs/evidencias/pruebas_sistema/` | Backend 98.3 %; frontend 84.5 % |
+| 2026-12-31 | 6, rendimiento antes de DEF-012 | `scripts/rendimiento.sh carga`, `estres` y `niveles 100 150 200` (JMeter 5.6.3, ambiente `incidentflow-rendimiento`, commit `75f1a15`) | Carga 20: p95 41 ms, 0 % de errores. Estrés 20/40/60: p95 38/72/88 ms, 0 %. Extra 100: p95 216 ms, 0 %; 150: 10.97 % de errores; 200: 100 % de errores (DEF-012) | No aplica |
+| 2026-12-31 | 6, rendimiento después de DEF-012 | Mismos comandos con el control de admisión; backend 199 pruebas (CP-IT-10 nueva) | Carga 20: p95 49 ms, 0 %. Estrés 20/40/60: p95 45/56/83 ms, 0 %. Extra 100/150/200: p95 424/718/1250 ms, 0 %. Evidencia en `docs/evidencias/rendimiento/` | Backend 98.3 % |
 
 **Cifra de cobertura del backend.** Todos los documentos usan **98.3 %**: es el total de coverage.py
 con `branch = true`, que combina líneas y ramas ((972 + 127) / (980 + 138) en la ejecución de la
@@ -205,7 +208,7 @@ rama e impide el force push (comprobado con la API pública de reglas del reposi
 figura en `docs/defectos.md`.
 
 Casos aún pendientes, por etapa:
-- Etapa 6, parte 2 (rendimiento y fallo controlado): CP-PR-01, CP-PR-02 y CP-DV-02.
+- Etapa 6, parte 3 (fallo controlado): CP-DV-02.
 
 En la etapa 3 también se hizo una revisión exploratoria manual en el navegador, con el backend real
 y PostgreSQL. Se recorrieron el registro, el login correcto y el fallido, la creación, el filtrado,

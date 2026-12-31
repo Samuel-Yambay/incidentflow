@@ -52,7 +52,7 @@ Se mantiene vivo: se actualiza al terminar cada etapa con lo que realmente se ej
 | Orientadas a objetos | Pruebas basadas en estados, de interacción con mocks, de jerarquía de excepciones | pytest, `unittest.mock` | `backend/tests/oo` |
 | Integración | Ascendente (bottom up) incremental con PostgreSQL real | pytest, `TestClient` | `backend/tests/integracion` |
 | Sistema y web | Casos de uso de extremo a extremo, caja negra; funcionalidad, seguridad básica, usabilidad (axe-core, WCAG 2.1 AA), compatibilidad y manejo de errores | Playwright en Chromium, Firefox, WebKit y celular (Pixel 7), dentro de Docker contra el ambiente test | `e2e/pruebas` |
-| Rendimiento | Carga y estrés escalonado | Apache JMeter 5.6.3 | `pruebas/jmeter` |
+| Rendimiento | Carga y estrés escalonado sobre un ambiente aislado con límites de producción y 3000 incidencias sintéticas | Apache JMeter 5.6.3 en modo consola (`scripts/rendimiento.sh`) | `rendimiento/` |
 | Validación | Escenarios representativos de usuarios | Manual guiada, con evidencias | `docs/validacion.md` |
 
 **Por qué integración ascendente:** primero se prueba el repositorio contra PostgreSQL,
@@ -80,13 +80,16 @@ motor de producción evita falsos positivos.
 
 ## 6. Responsables
 
+Propuesta por confirmar con el grupo (ver `docs/backlog.md`, sección 2). Indica quién mantiene cada
+actividad desde ahora; no atribuye el trabajo ya hecho.
+
 | Actividad | Responsable |
 |---|---|
-| Diseño y mantenimiento del plan | [QA, pendiente de asignar] |
-| Pruebas unitarias, OO e integración | [Desarrollo backend, pendiente] |
-| Pruebas de sistema web | [Desarrollo frontend, pendiente] |
-| Rendimiento con JMeter | [QA, pendiente] |
-| Pruebas en pipeline y despliegue | [DevOps, pendiente] |
+| Diseño y mantenimiento del plan | Evelin Parra y Walter Reyes |
+| Pruebas unitarias, OO e integración | Samuel Yambay |
+| Pruebas de sistema web | Evelin Parra |
+| Rendimiento con JMeter | Walter Reyes |
+| Pruebas en pipeline y despliegue | Samuel Yambay |
 | Registro y seguimiento de defectos | Todo el equipo; revisa el QA |
 
 ## 7. Criterios de entrada y salida
@@ -95,12 +98,12 @@ motor de producción evita falsos positivos.
 - Unitarias y OO: el código compila y pasa `ruff check`.
 - Integración: hay un PostgreSQL de pruebas accesible y las migraciones se aplican sin error.
 - Sistema: los tres contenedores están `healthy` y `/health` responde 200.
-- Rendimiento: el ambiente de demostración está estable y con datos de prueba cargados.
+- Rendimiento: el ambiente aislado `incidentflow-rendimiento` está sano, con 3000 incidencias sintéticas y 60 usuarios de carga, y sin otros proyectos consumiendo recursos.
 
 **Salida** (para dar por terminado un nivel)
 - 100 % de los casos ejecutados; 0 fallos abiertos de severidad Crítica o Alta.
 - Cobertura de líneas mayor o igual a 80 % en la lógica de negocio.
-- Rendimiento: p95 del listado menor a 2 s con 20 usuarios y 0 % de errores.
+- Rendimiento: p95 del listado menor a 2 s con 20 usuarios y 0 % de errores (cumplido: 49 ms, ver `docs/rendimiento.md`).
 - Todos los defectos registrados, con acción correctiva y verificación.
 
 **Suspensión:** se detienen las pruebas si `/health` responde 503 de forma sostenida o si

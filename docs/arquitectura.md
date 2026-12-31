@@ -290,9 +290,17 @@ Decisiones de la etapa 4:
   convivir en el mismo equipo sin mezclar contenedores, redes ni volúmenes.
 - **Un proceso de Uvicorn por contenedor en producción.** Las métricas viven en memoria y el
   administrador inicial se crea al arrancar; con varios procesos cada uno tendría sus propias
-  métricas y competirían al crear el administrador. Para más capacidad se agregan contenedores.
-  Las rutas síncronas se atienden en un grupo de hilos, por eso un proceso atiende peticiones
-  concurrentes. La etapa 6 (JMeter) mide si esto cumple RNF02.
+  métricas y competirían al crear el administrador. Las rutas síncronas se atienden en un grupo
+  de hilos, por eso un proceso atiende peticiones concurrentes. La etapa 6 (JMeter) midió que
+  esto cumple RNF02 con amplio margen (`docs/rendimiento.md`).
+- **Crecer con más contenedores del backend no es inmediato.** Varias réplicas detrás de Nginx
+  darían más capacidad, pero antes habría que resolver tres cosas: las métricas de
+  `/api/metricas` y el control de admisión de DEF-012 son por proceso (las métricas tendrían que
+  centralizarse, por ejemplo con Prometheus); cada réplica puede abrir hasta 30 conexiones
+  (`BD_POOL_TAMANO` más `BD_POOL_EXTRA`) y la suma de todas no debe superar `max_connections` de
+  PostgreSQL (100 por defecto, menos las de migraciones y administración), o se agrega un
+  agrupador como PgBouncer; y el administrador inicial se debería crear en un solo lugar. Detalle
+  en la sección "Crecer con más contenedores del backend" de `docs/rendimiento.md`.
 - **Migraciones al arrancar.** `docker-entrypoint.sh` aplica `alembic upgrade head` (con reintentos)
   antes de iniciar Uvicorn.
 - **Salud en cascada.** `depends_on` con `condition: service_healthy`: el backend espera a que
