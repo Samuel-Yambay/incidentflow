@@ -244,3 +244,79 @@ describe('CP-FE-08 panel de indicadores (RF10)', () => {
     expect(screen.getAllByText('2 (50 %)').length).toBeGreaterThan(0)
   })
 })
+
+describe('CP-FE-12 edición sin guardar (regresión de DEF-015)', () => {
+  // El creador (id 3) edita su incidencia y, sin guardar, usa otra acción del panel de gestión
+  async function abrirEdicion(incidencia) {
+    iniciarSesionComo({ ...USUARIO, id: 3 })
+    simularDetalle(incidencia)
+    const usuario = userEvent.setup()
+    renderizarEnRuta(<DetalleIncidencia />, { ruta: '/incidencias/5', patron: '/incidencias/:id' })
+    await usuario.click(await screen.findByRole('button', { name: 'Editar datos' }))
+    const titulo = screen.getByLabelText('Título *')
+    await usuario.clear(titulo)
+    await usuario.type(titulo, 'Título sin guardar')
+    return usuario
+  }
+
+  it('asignar un responsable no cierra la edición ni borra lo escrito', async () => {
+    const asignar = vi.spyOn(api, 'asignarResponsable').mockResolvedValue({ ...INCIDENCIA, responsable_id: 2 })
+    const usuario = await abrirEdicion()
+
+    await usuario.selectOptions(screen.getByLabelText('Asignar a'), '2')
+
+    expect(asignar).toHaveBeenCalledWith(5, 2)
+    expect(await screen.findByText('Responsable actualizado')).toBeInTheDocument()
+    expect(screen.getByLabelText('Título *')).toHaveValue('Título sin guardar')
+    expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeInTheDocument()
+  })
+
+  it('cambiar el estado no cierra la edición ni borra lo escrito', async () => {
+    vi.spyOn(api, 'actualizarIncidencia').mockResolvedValue({ ...INCIDENCIA, estado: 'en_proceso' })
+    const usuario = await abrirEdicion()
+
+    await usuario.click(screen.getByRole('button', { name: 'Iniciar atención' }))
+
+    expect(await screen.findByText('Estado cambiado a "En proceso"')).toBeInTheDocument()
+    expect(api.actualizarIncidencia).toHaveBeenCalledWith(5, { estado: 'en_proceso' })
+    expect(screen.getByLabelText('Título *')).toHaveValue('Título sin guardar')
+  })
+
+  it('cerrar mientras se edita pide confirmación; si se cancela no cierra y conserva el texto', async () => {
+    const actualizar = vi.spyOn(api, 'actualizarIncidencia')
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const usuario = await abrirEdicion({ ...INCIDENCIA, estado: 'resuelta' })
+
+    await usuario.click(screen.getByRole('button', { name: 'Cerrar incidencia' }))
+
+    expect(confirmar).toHaveBeenCalledWith(expect.stringMatching(/cambios sin guardar/))
+    expect(actualizar).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Título *')).toHaveValue('Título sin guardar')
+  })
+
+  it('cerrar mientras se edita y confirmar cierra la incidencia y termina la edición', async () => {
+    const resuelta = { ...INCIDENCIA, estado: 'resuelta' }
+    const actualizar = vi.spyOn(api, 'actualizarIncidencia').mockResolvedValue({ ...resuelta, estado: 'cerrada' })
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const usuario = await abrirEdicion(resuelta)
+    api.obtenerIncidencia.mockResolvedValue({ ...resuelta, estado: 'cerrada' })
+
+    await usuario.click(screen.getByRole('button', { name: 'Cerrar incidencia' }))
+
+    expect(actualizar).toHaveBeenCalledWith(5, { estado: 'cerrada' })
+    expect(await screen.findByText('Estado cambiado a "Cerrada"')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Reabrir incidencia' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Título *')).not.toBeInTheDocument()
+  })
+
+  it('guardar sigue terminando la edición', async () => {
+    const actualizar = vi.spyOn(api, 'actualizarIncidencia').mockResolvedValue(INCIDENCIA)
+    const usuario = await abrirEdicion()
+
+    await usuario.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+
+    expect(actualizar).toHaveBeenCalledWith(5, expect.objectContaining({ titulo: 'Título sin guardar' }))
+    expect(await screen.findByText('Cambios guardados')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Título *')).not.toBeInTheDocument()
+  })
+})

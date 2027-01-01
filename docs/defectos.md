@@ -22,6 +22,7 @@ agregó una defensa y se verificó, pero la causa no se demostró.
 | DEF-012 | Con 150 usuarios o más la API se bloqueaba (pool de hilos contra pool de conexiones) y fallaban las consultas | Alta | Backend, concurrencia (RNF01, RNF02) | Cerrado | 2026-12-31 |
 | DEF-013 | Con un servicio caído el usuario veía "Error interno del servidor" o "Error inesperado del servidor (504)" en lugar de un aviso de indisponibilidad temporal | Media | Backend y frontend, manejo de errores (RNF01, RNF08) | Cerrado | 2026-12-31 |
 | DEF-014 | Si el backend volvía con otra IP, Nginx seguía enviando a la vieja y respondía 502 aunque el backend estuviera sano | Alta | Frontend, Nginx (RNF01) | Cerrado | 2026-12-31 |
+| DEF-015 | Al asignar un responsable o cambiar el estado con la edición abierta, el formulario se cerraba y lo escrito se perdía sin aviso | Media | Frontend, detalle de incidencia (RF05, RF06) | Cerrado | 2026-12-31 |
 
 ## Detalle
 
@@ -244,3 +245,17 @@ El caso de fallo se verificó en local; en GitHub no ha vuelto a fallar la publi
 | Causa | Con `upstream api_backend { server backend:8000; }`, Nginx traduce el nombre a IP al cargar la configuración y no vuelve a consultar el DNS. Docker no garantiza que un contenedor recupere la misma IP al volver a encenderse. |
 | Acción correctiva | `frontend/nginx.conf`: se quita el bloque `upstream`; `proxy_pass` usa una variable (`set $api_backend http://backend:8000;`) y `resolver 127.0.0.11 valid=10s ipv6=off;` (DNS interno de Docker). Así Nginx vuelve a resolver el nombre como mucho cada 10 s. `scripts/fallo_controlado.sh` además reinicia el frontend si, al restaurar, `/health` no vuelve a 200. |
 | Verificación | `scripts/fallo_controlado.sh ip` (CP-DV-08) falla sin la corrección y pasa con ella: backend de `172.21.0.6` a `172.21.0.7` y `/health` 200 a los 8.9 s, en cuanto el backend estuvo `healthy`. Con el backend detenido, Nginx ahora registra `backend could not be resolved` y responde 502. `./test.sh` completo y las pruebas de sistema (Playwright) pasan con la configuración nueva. Evidencia: `docs/evidencias/fallo_controlado/regresion-DEF-014/despues.txt`. |
+
+### DEF-015: La edición sin guardar se perdía al usar otra acción del detalle
+
+| Campo | Valor |
+|---|---|
+| Descripción | En el detalle de una incidencia, con "Editar datos" abierto, cualquier otra acción que terminara bien (asignar responsable, cambiar el estado) cerraba el formulario de edición. Lo escrito y no guardado se perdía sin ningún aviso. |
+| Severidad | Media: se pierde trabajo del usuario en silencio, aunque no se corrompen datos guardados y basta con volver a escribir (RF05, RF06). |
+| Pasos para reproducir | 1. Abrir una incidencia que el usuario puede modificar. 2. Pulsar "Editar datos" y cambiar el título. 3. Sin guardar, elegir un responsable en "Asignar a". |
+| Resultado esperado | Se asigna el responsable y la edición sigue abierta con el texto escrito. |
+| Resultado obtenido | Se asigna el responsable, pero la edición se cierra y el texto se pierde sin aviso. Encontrado por el evaluador Samuel Yambay durante la validación con usuarios del 2026-12-31 (`docs/validacion_usuarios.md`, sección 5.1). |
+| Estado | Cerrado |
+| Causa | Comprobada en el código: `ejecutar()` en `frontend/src/paginas/DetalleIncidencia.jsx` es la función común de todas las acciones del detalle y llamaba a `setEditando(false)` siempre que la acción terminaba bien, no solo al guardar. Al dejar de mostrarse, el formulario se desmontaba y React descartaba su estado interno (lo escrito). Lo mismo ocurría con "Iniciar atención", "Marcar como resuelta", "Rechazar solución" y "Cerrar incidencia". |
+| Acción correctiva | `ejecutar()` recibe la opción `terminaEdicion` (por defecto `false`); solo "Guardar cambios" la activa. Asignar o cambiar el estado ya no cierran la edición. Caso especial, cerrar la incidencia con la edición abierta: una incidencia cerrada no se puede modificar (RN3), así que el formulario no puede seguir abierto. Ahora se pide confirmación ("Tiene cambios sin guardar en los datos. Si cierra la incidencia se descartarán."); si el usuario cancela, no se cierra y el texto se conserva; si acepta, se cierra y termina la edición. |
+| Verificación | CP-FE-12 (5 pruebas Vitest en `frontend/src/paginas/paginas.test.jsx`). Sin la corrección fallan las 3 que describen el defecto (asignar, cambiar estado y cancelar el cierre: el formulario desaparece y no se pide confirmación); las 2 que protegen lo que ya funcionaba (cerrar confirmando y guardar terminan la edición) pasan en ambos casos. Con la corrección pasan las 5. |
