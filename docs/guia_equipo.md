@@ -9,22 +9,23 @@ Windows desde cero, cómo trabajar con git y qué falta. Última actualización:
 |---|---|---|---|
 | 1 | Requisitos, arquitectura y backlog | Aprobada | `docs/arquitectura.md`, `docs/backlog.md`, `docs/trazabilidad.md` |
 | 2 | Backend con pruebas | Aprobada | 200 pruebas pytest aprobadas, 98.3 % de cobertura (líneas y ramas) |
-| 3 | Frontend React | Aprobada | 65 pruebas Vitest aprobadas, 84.7 % de líneas |
+| 3 | Frontend React | Aprobada | 70 pruebas Vitest aprobadas, 86.0 % de líneas |
 | 4 | Docker, tres ambientes y scripts | Aprobada | `./test.sh` aprobado; dev y prod `healthy` |
 | 5 | Pipeline CI/CD | Aprobada | 5 de 5 trabajos en verde en `main` (https://github.com/Samuel-Yambay/incidentflow/actions/runs/53025883833); bloqueo demostrado con el pull request #5 |
 | 6 | Pruebas de sistema, JMeter, monitoreo y fallo controlado | En revisión | Parte 1: Playwright 44 de 44. Parte 2: JMeter, RNF02 cumplido (p95 49 ms con 20 usuarios). Parte 3: fallo controlado de la BD y del backend detectado en menos de 6 s y recuperado sin pérdida de datos (`docs/fallo_controlado.md`) |
 | 7 | Evidencias para el informe | Pendiente | |
 
-**Punto exacto donde quedamos:** las partes 1 y 2 de la etapa 6 (pull requests #7 y #8) ya están
-en `main`. La parte 3 está en la rama `etapa6/fallo-controlado`: `scripts/fallo_controlado.sh`
-detiene la base de datos o el backend del ambiente prod, mide la detección y la recuperación y
-siempre deja el sistema restaurado. Encontró DEF-013 (mensajes poco claros con un servicio caído) y
-DEF-014 (Nginx no encontraba al backend si volvía con otra IP), ya corregidos con pruebas de
-regresión. `docs/validacion_usuarios.md` tiene los escenarios y las hojas vacías para la validación
-con usuarios, pendiente de ejecución. Falta fusionar esa rama por pull request; después sigue la
-etapa 7 (evidencias para el informe).
+**Punto exacto donde quedamos:** las tres partes de la etapa 6 (pull requests #7, #8 y #9) ya están
+en `main`. `scripts/fallo_controlado.sh` detiene la base de datos o el backend del ambiente prod,
+mide la detección y la recuperación y siempre deja el sistema restaurado; encontró DEF-013 y
+DEF-014, ya corregidos. La validación con usuarios (`docs/validacion_usuarios.md`) tiene una sesión
+registrada (2026-12-31, usuario común) y de ella salió DEF-015: al asignar un responsable o cambiar
+el estado con "Editar datos" abierto, se perdía lo escrito. La corrección y su prueba de regresión
+(CP-FE-12) están en la rama `fix/edicion-sin-guardar`, pendiente de fusionar por pull request.
+Faltan sesiones de validación (U8, administrador, E1 y otros evaluadores) y la etapa 7 (evidencias
+para el informe).
 
-Defectos reales registrados: 14, todos cerrados; DEF-008 como mitigado, porque su causa no se demostró
+Defectos reales registrados: 15, todos cerrados; DEF-008 como mitigado, porque su causa no se demostró
 (ver `docs/defectos.md`).
 
 ## 2. Mapa del repositorio
@@ -287,7 +288,7 @@ Los responsables son una propuesta por confirmar con el grupo (ver `docs/backlog
 | Revisar y ejecutar en su equipo las pruebas de sistema con Playwright (TT11) | 6 | Evelin Parra |
 | Revisar y repetir en su equipo las pruebas de JMeter (CP-PR-01, CP-PR-02, TT12) y defender el análisis de `docs/rendimiento.md` | 6 | Walter Reyes |
 | Ensayar la demostración de fallo controlado con `scripts/fallo_controlado.sh` y saber explicar `docs/fallo_controlado.md` (CP-DV-02, TT13) | 6 | Todo el grupo |
-| Ejecutar la validación con usuarios de `docs/validacion_usuarios.md` y llenar las hojas con resultados reales (TT14) | 6 | Evelin Parra y Jonathan Lizano |
+| Completar la validación con usuarios de `docs/validacion_usuarios.md` (ya hay una sesión de usuario común; faltan U8, administrador, E1 y otros evaluadores) y llenar las hojas con resultados reales (TT14) | 6 | Evelin Parra y Jonathan Lizano |
 | Capturas del pipeline en verde y de la demostración de bloqueo como evidencia | 7 | Samuel Yambay |
 | Informe técnico de 15 a 20 páginas, evidencias y guion de defensa (TT15) | 7 | Jonathan Lizano, con aportes de todos |
 | Decidir las actualizaciones de Dependabot (Python 3.15, Node 26, Nginx 1.31) | Después de la 7 | Samuel Yambay |

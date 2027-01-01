@@ -119,10 +119,10 @@ La fuente de verdad es `PROYECTO INTEGRADOR DE FIN DE CURSO.pdf` en la raíz del
 |---|---|---|
 | 1 | Requisitos, arquitectura y backlog | Aprobada |
 | 2 | Backend con pruebas unitarias, de integración y OO | Aprobada. 196 pruebas aprobadas, 98.3 % de cobertura (líneas y ramas), 3 defectos reales cerrados |
-| 3 | Frontend | Aprobada. 57 pruebas Vitest aprobadas, 84.5 % de líneas, ESLint sin avisos, DEF-004 cerrado (hoy 65 pruebas, 84.7 %) |
+| 3 | Frontend | Aprobada. 57 pruebas Vitest aprobadas, 84.5 % de líneas, ESLint sin avisos, DEF-004 cerrado (hoy 70 pruebas, 86.0 %) |
 | 4 | Docker, tres ambientes y scripts | Aprobada. `./test.sh` 4 de 4 etapas aprobadas, dev y prod `healthy`, DEF-005 y DEF-006 cerrados |
 | 5 | Pipeline CI/CD | Aprobada y cerrada. PR #6 en `main` (`84000c8`), 5 de 5 trabajos en verde (https://github.com/Samuel-Yambay/incidentflow/actions/runs/53025883833). Bloqueo demostrado con el PR #5 (cerrado sin fusionar; rama `demo/pipeline-bloquea-prueba-fallida` conservada como evidencia). DEF-007 a DEF-009 cerrados |
-| 6 | Pruebas de sistema, JMeter, monitoreo y fallo controlado | En revisión. Parte 1 (Playwright, PR #7) y parte 2 (JMeter, PR #8) en `main`: 44 de 44, RNF02 cumplido (p95 49 ms), DEF-010 a DEF-012. Parte 3 (fallo controlado) en la rama `etapa6/fallo-controlado`: CP-DV-02 aprobado con `scripts/fallo_controlado.sh`; DEF-013 (503 y mensaje claro con un servicio caído) y DEF-014 (Nginx con DNS dinámico) cerrados con CP-DV-07, CP-DV-08 y CP-FE-11; `docs/validacion_usuarios.md` pendiente de ejecución |
+| 6 | Pruebas de sistema, JMeter, monitoreo y fallo controlado | En revisión. Parte 1 (Playwright, PR #7) y parte 2 (JMeter, PR #8) en `main`: 44 de 44, RNF02 cumplido (p95 49 ms), DEF-010 a DEF-012. Parte 3 (fallo controlado, PR #9) en `main`: CP-DV-02 aprobado con `scripts/fallo_controlado.sh`; DEF-013 (503 y mensaje claro con un servicio caído) y DEF-014 (Nginx con DNS dinámico) cerrados con CP-DV-07, CP-DV-08 y CP-FE-11. Validación con usuarios: 1 sesión registrada (2026-12-31, usuario común); de ella salió DEF-015 (edición sin guardar), cerrado con CP-FE-12 en la rama `fix/edicion-sin-guardar`; faltan U8, administrador, E1 y otros evaluadores |
 | 7 | Documentación de evidencias para el informe | Pendiente |
 
 ## Notas del entorno local

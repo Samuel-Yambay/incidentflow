@@ -163,8 +163,9 @@ TT12 tiene la carga y el estrés ejecutados con JMeter (RNF02 cumplido, análisi
 revise y lo repita en su equipo.
 TT13 tiene la demostración automatizada (`scripts/fallo_controlado.sh`) y su análisis en
 `docs/fallo_controlado.md`; queda en revisión hasta que el grupo la ensaye para la defensa.
-TT14 tiene 14 defectos reales registrados y cerrados (`docs/defectos.md`); los escenarios y las
-hojas de la validación con usuarios están en `docs/validacion_usuarios.md`, pendientes de ejecución. TT09 y TT16 quedaron hechas: el pipeline completo, con la
+TT14 tiene 15 defectos reales registrados y cerrados (`docs/defectos.md`); la validación con
+usuarios (`docs/validacion_usuarios.md`) tiene una sesión registrada del 2026-12-31 (usuario común),
+de la que salió DEF-015, y faltan las demás sesiones. TT09 y TT16 quedaron hechas: el pipeline completo, con la
 entrega aprobada manualmente, pasó en `main` (ejecución 53025883833 del merge del pull request #6).
 
 ## 6. Plan de sprints

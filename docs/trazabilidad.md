@@ -17,8 +17,8 @@ para los casos de sistema; los demás casos documentan su procedimiento en el c�
 | CP-OO | Software orientado a objetos | 3 | 5 |
 | CP-PR | Rendimiento (carga y estrés) | Actividad 6 | 2 |
 | CP-DV | Despliegue, monitoreo y automatización | Actividad 7 DevOps | 8 |
-| CP-FE | Frontend: componentes y páginas (Vitest) | Complemento | 11 |
-| **Total** | | **25** | **70** |
+| CP-FE | Frontend: componentes y páginas (Vitest) | Complemento | 12 |
+| **Total** | | **25** | **71** |
 
 ## 2. Matriz requisito a casos
 
@@ -28,15 +28,15 @@ para los casos de sistema; los demás casos documentan su procedimiento en el c�
 | RF02 | Iniciar y cerrar sesión | CP-UT-13, CP-IT-03, CP-IT-04, CP-ST-05, CP-ST-10, CP-OO-05, CP-FE-04, CP-FE-06 |
 | RF03 | Crear incidencias | CP-UT-01, CP-UT-02, CP-IT-02, CP-NL-02, CP-ST-01, CP-FE-05, CP-FE-10 |
 | RF04 | Consultar incidencias | CP-IT-01, CP-ST-01, CP-ST-03, CP-FE-07, CP-FE-09 |
-| RF05 | Modificar incidencias | CP-IT-07, CP-ST-04, CP-OO-02, CP-FE-07 |
-| RF06 | Asignar responsable | CP-UT-10, CP-IT-07, CP-OO-02 |
+| RF05 | Modificar incidencias | CP-IT-07, CP-ST-04, CP-OO-02, CP-FE-07, CP-FE-12 |
+| RF06 | Asignar responsable | CP-UT-10, CP-IT-07, CP-OO-02, CP-FE-12 |
 | RF07 | Gestión de estados | CP-UT-04, CP-UT-05, CP-UT-11, CP-OO-01, CP-FE-03 |
 | RF08 | Búsqueda y filtrado | CP-IT-06, CP-FE-09 |
 | RF09 | Historial de cambios | CP-UT-09, CP-IT-02, CP-IT-07, CP-OO-03 |
 | RF10 | Panel de indicadores | CP-UT-08, CP-UT-12, CP-IT-08, CP-ST-06, CP-FE-08 |
 | RN1 | Título obligatorio | CP-NL-01, CP-NL-02, CP-ST-02, CP-FE-01, CP-FE-05 |
 | RN2 | Prioridad válida | CP-UT-03, CP-NL-03, CP-FE-01, CP-FE-05 |
-| RN3 | Cerrada no se modifica sin reabrir | CP-UT-11, CP-NL-04, CP-OO-01, CP-FE-03, CP-FE-07 |
+| RN3 | Cerrada no se modifica sin reabrir | CP-UT-11, CP-NL-04, CP-OO-01, CP-FE-03, CP-FE-07, CP-FE-12 |
 | RN4 | Asignar solo a usuario registrado | CP-UT-10, CP-NL-05, CP-OO-02 |
 | RN5 | Fecha de resolución no anterior al registro | CP-NL-06, CP-OO-04, CP-FE-07 |
 | RN6 | Solo admin elimina | CP-UT-07, CP-IT-05, CP-NL-07, CP-FE-07 |
@@ -172,6 +172,7 @@ las pruebas de sistema (CP-ST), que se ejecutan con Playwright contra el ambient
 | CP-FE-09 | RF04, RF08 | Listado y filtros | Filtro enviado a la API y guardado en la URL; vuelve a página 1; mensajes de vacío y sin conexión | 5 de 5 pruebas automatizadas aprobadas (incluye la regresión de DEF-011) | Aprobado |
 | CP-FE-10 | RF01, RF03 | Registro y nueva incidencia | Registro inválido no llama al servidor; email duplicado informado; creación lleva al detalle | 4 de 4 pruebas automatizadas aprobadas | Aprobado |
 | CP-FE-11 | RNF01 | Servicio no disponible | Un 502, 503 o 504 sin JSON (página de Nginx) muestra "El servicio no está disponible temporalmente..."; un 503 con detalle del backend conserva ese detalle | 4 de 4 pruebas automatizadas aprobadas; sin la corrección de DEF-013 fallan 3 | Aprobado |
+| CP-FE-12 | RF05, RF06, RN3 | Edición sin guardar | Con "Editar datos" abierto, asignar responsable o cambiar el estado conserva lo escrito; cerrar la incidencia pide confirmación (cancelar conserva el texto, aceptar cierra y termina la edición); guardar termina la edición | 5 de 5 pruebas automatizadas aprobadas; sin la corrección de DEF-015 fallan 3 | Aprobado |
 
 ## 4. Cobertura de requisitos
 
@@ -198,6 +199,7 @@ de ahí salen las columnas "Resultado obtenido" y "Estado" de este documento.
 | 2026-12-31 | 6, fallo controlado antes de DEF-013 | `scripts/fallo_controlado.sh ambos --completo --capturas` en prod | Detección 5.2 s (BD) y 5.5 s (backend); recuperación 3.0 y 6.1 s; datos intactos; con la BD caída la API respondió 500 "Error interno del servidor" y la interfaz "Error inesperado del servidor (504)" con el backend caído (DEF-013) | No aplica |
 | 2026-12-31 | 6, fallo controlado: escenario C | `scripts/fallo_controlado.sh ip` antes y después de corregir Nginx | Antes: 502 a los 46.2 s con el backend sano (DEF-014). Después: 200 a los 8.9 s; CP-DV-08 aprobado | No aplica |
 | 2026-12-31 | 6, fallo controlado final | Backend 200 pruebas (CP-DV-07 nueva), frontend 65 (CP-FE-11 nuevo), `./test.sh` 5 de 5 etapas con Playwright 44 de 44; `scripts/fallo_controlado.sh ambos --completo --capturas` y demostración en vivo sin opciones | Detección 4.8 y 5.5 s, recuperación 2.5 y 5.4 s, datos intactos, mensaje claro al usuario; demostración en vivo 64.7 s; reinicio automático tras la caída del proceso en 6 s; CP-DV-02 aprobado | Backend 98.3 %; frontend 84.7 % |
+| 2026-12-31 | Validación con usuarios y DEF-015 | Sesión de validación (usuario común); CP-FE-12 sin y con la corrección; `./test.sh` completo | Sesión: U1, U3, U5, U6 y U7 cumplen, U2 y U4 con variante, de ella salió DEF-015. CP-FE-12: sin la corrección fallan 3 de 5, con ella 5 de 5. `./test.sh`: 5 de 5 etapas (backend 200, frontend 70, sistema 6 de 6, Playwright 44 de 44) | Backend 98.3 %; frontend 86.0 % de líneas |
 
 **Cifra de cobertura del backend.** Todos los documentos usan **98.3 %**: es el total de coverage.py
 con `branch = true`, que combina líneas y ramas ((972 + 127) / (980 + 138) en la ejecución de la
@@ -213,8 +215,10 @@ rama "proteger-main" de GitHub exige los trabajos 1 a 4 para fusionar a `main`, 
 rama e impide el force push (comprobado con la API pública de reglas del repositorio). Por eso no
 figura en `docs/defectos.md`.
 
-Casos aún pendientes: ninguno de los 70 previstos. La validación con usuarios
-(`docs/validacion_usuarios.md`) está preparada y pendiente de ejecución.
+Casos aún pendientes: ninguno de los 71 previstos. Validación con usuarios
+(`docs/validacion_usuarios.md`): una sesión registrada (2026-12-31, usuario común: U1, U3, U5, U6 y U7
+cumplen; U2 y U4 con variante; de ella salió DEF-015). Pendientes de ejecución: U8, los escenarios
+de administrador A1 a A5, el de disponibilidad E1 y las sesiones de otros evaluadores.
 
 En la etapa 3 también se hizo una revisión exploratoria manual en el navegador, con el backend real
 y PostgreSQL. Se recorrieron el registro, el login correcto y el fallido, la creación, el filtrado,

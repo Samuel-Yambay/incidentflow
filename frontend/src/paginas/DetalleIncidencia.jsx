@@ -65,14 +65,16 @@ export default function DetalleIncidencia() {
   const permitido = puedeModificar(usuario, inc)
   const cerrada = inc.estado === 'cerrada'
 
-  async function ejecutar(accion, textoExito) {
+  // terminaEdicion: solo guardar (o cerrar la incidencia) termina la edición. Asignar o cambiar
+  // el estado no debe desmontar el formulario, porque con él se perdería lo escrito (DEF-015).
+  async function ejecutar(accion, textoExito, { terminaEdicion = false } = {}) {
     setError('')
     setMensaje('')
     setOcupado(true)
     try {
       await accion()
       setMensaje(textoExito)
-      setEditando(false)
+      if (terminaEdicion) setEditando(false)
       setFechaResolucion('')
       incidencia.recargar()
       historial.recargar()
@@ -84,11 +86,20 @@ export default function DetalleIncidencia() {
   }
 
   function cambiarEstado(destino) {
+    // Una incidencia cerrada no admite cambios (RN3): cerrar con la edición abierta la descarta,
+    // así que se avisa antes en lugar de perder el texto en silencio (DEF-015).
+    const cierraConEdicion = destino === 'cerrada' && editando
+    if (
+      cierraConEdicion &&
+      !window.confirm('Tiene cambios sin guardar en los datos. Si cierra la incidencia se descartarán. ¿Desea cerrarla?')
+    )
+      return
     const cambios = { estado: destino }
     if (destino === 'resuelta' && fechaResolucion) cambios.fecha_resolucion = localAIso(fechaResolucion)
     return ejecutar(
       () => api.actualizarIncidencia(inc.id, cambios),
       `Estado cambiado a "${etiquetaEstado(destino)}"`,
+      { terminaEdicion: cierraConEdicion },
     )
   }
 
@@ -138,7 +149,9 @@ export default function DetalleIncidencia() {
               inicial={{ titulo: inc.titulo, descripcion: inc.descripcion, prioridad: inc.prioridad }}
               textoBoton="Guardar cambios"
               alEnviar={(datos) =>
-                ejecutar(() => api.actualizarIncidencia(inc.id, datos), 'Cambios guardados')
+                ejecutar(() => api.actualizarIncidencia(inc.id, datos), 'Cambios guardados', {
+                  terminaEdicion: true,
+                })
               }
               alCancelar={() => setEditando(false)}
             />

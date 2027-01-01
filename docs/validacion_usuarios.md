@@ -5,9 +5,11 @@ IncidentFlow cumple sus requisitos. Esta validación responde otra pregunta: **�
 construyeron pueden usarlo para gestionar incidencias sin ayuda?** La realizan compañeros del grupo
 o personas externas que no hayan programado la parte que evalúan.
 
-**Estado: Pendiente de ejecución.** Ninguna sesión se ha realizado todavía. Las hojas de la sección 5
-están vacías a propósito: se llenan durante cada sesión con lo que realmente ocurra. No se completan
-de memoria ni se inventan respuestas.
+**Estado: en ejecución.** Hay una sesión registrada (2026-12-31, rol de usuario común, sección 5.1).
+Faltan el escenario U8, los escenarios de administrador, el de disponibilidad y las sesiones de otros
+evaluadores. La hoja en blanco de la sección 5 se copia para cada sesión y se llena con lo que
+realmente ocurra. No se completa de memoria ni se inventan respuestas: lo que el evaluador no
+informó queda como "No indicado".
 
 ## 1. Preparación (la hace el facilitador)
 
@@ -60,7 +62,8 @@ Reglas de la sesión:
 
 ## 5. Hojas de resultados (una por evaluador)
 
-Copiar esta hoja para cada evaluador. Valores de "Completado": **Sí**, **Con ayuda** o **No**.
+Copiar esta hoja para cada evaluador. Valores de "Completado": **Sí**, **Con ayuda**, **No**,
+**Variante** (se hizo con datos distintos a los del escenario; se anota cuáles) o **No realizado**.
 Dificultad: 1 (muy fácil) a 5 (muy difícil), según el propio evaluador.
 
 ### Hoja de resultados: evaluador ____
@@ -97,11 +100,45 @@ Preguntas finales (respuesta del evaluador, con sus palabras):
 
 Defectos registrados a partir de esta sesión (identificador de `docs/defectos.md`): ____
 
+### 5.1 Hoja de resultados: evaluador Samuel Yambay
+
+Registrada con los datos que dio el evaluador. Los campos que no informó dicen "No indicado".
+
+- Fecha y hora: 2026-12-31, hora no indicada
+- Facilitador: No indicado
+- Equipo y navegador: No indicado
+- Rol durante la sesión: usuario común
+- ¿Programó alguna parte de IncidentFlow? No indicado
+
+| ID | Completado | Tiempo aprox. | Dificultad (1 a 5) | Qué pasó, dudas o mensajes vistos |
+|---|---|---|---|---|
+| U1 | Sí | No indicado | No indicado | Cumple |
+| U2 | Variante | No indicado | No indicado | Usó otra incidencia: "No puedo ingresar al correo", prioridad media |
+| U3 | Sí | No indicado | No indicado | Cumple |
+| U4 | Variante | No indicado | No indicado | Filtró solo por prioridad media |
+| U5 | Sí | No indicado | No indicado | Cumple |
+| U6 | Sí | No indicado | No indicado | Cumple |
+| U7 | Sí | No indicado | No indicado | Cumple |
+| U8 | No realizado | | | |
+| A1 | No realizado | | | |
+| A2 | No realizado | | | |
+| A3 | No realizado | | | |
+| A4 | No realizado | | | |
+| A5 | No realizado | | | |
+| E1 | No realizado | | | |
+
+Acciones fuera de los escenarios: también cerró y reabrió la incidencia.
+
+Preguntas finales: sin respuestas registradas.
+
+Defectos registrados a partir de esta sesión: DEF-015 (al editar el título de una incidencia y,
+sin guardar, elegir un responsable, la edición se cerraba y el texto se perdía sin aviso).
+
 ## 6. Resumen de la validación
 
-Se completa cuando haya al menos una hoja real. Mientras tanto, cada fila dice
-"Pendiente de ejecución".
+Una fila por hoja real. Lo no ejecutado se marca "Pendiente de ejecución".
 
-| Evaluador | Fecha | Escenarios completados sin ayuda | Con ayuda | No completados | Defectos registrados |
-|---|---|---|---|---|---|
-| Pendiente de ejecución | | | | | |
+| Evaluador | Fecha | Cumplen el criterio | Variante | Con ayuda | No completados | No realizados | Defectos registrados |
+|---|---|---|---|---|---|---|---|
+| Samuel Yambay (usuario común) | 2026-12-31 | U1, U3, U5, U6, U7 | U2, U4 | No indicado | Ninguno informado | U8, A1 a A5, E1 | DEF-015 |
+| Otros evaluadores | Pendiente de ejecución | | | | | | |
